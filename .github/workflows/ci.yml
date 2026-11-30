@@ -74,7 +74,7 @@ jobs:
           cache: true
 
       - name: Run Gosec
-        uses: securego/gosec@244f1f6f4d1d0d14f89e79a73dab1219eabb5228 # master
+        uses: securego/gosec@d33c626dee2cdb3ecf02a6944cd2c48b98ac4abb # master
         with:
           args: -exclude-generated ./...
 
