@@ -6,7 +6,7 @@ toolchain go1.26.5
 
 require (
 	github.com/anthropics/anthropic-sdk-go v1.84.0
-	github.com/modelcontextprotocol/go-sdk v1.9.0
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/olgasafonova/mcp-cache-go v0.1.0
 	github.com/olgasafonova/mcp-servercard-go v0.3.0
 	github.com/prometheus/client_golang v1.25.0
@@ -17,7 +17,7 @@ require (
 	go.opentelemetry.io/otel/exporters/stdout/stdouttrace v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
-	golang.org/x/text v0.44.0
+	golang.org/x/text v0.45.0
 )
 
 require (
