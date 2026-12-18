@@ -436,6 +436,8 @@ func main() {
 	authToken := resolveAuthToken(flags.bearerToken)
 
 	server := newMCPServer(logger)
+	closeAnalytics := setupAnalytics(server, logger)
+	defer closeAnalytics()
 	cleanupAudit := registerToolsAndResources(server, client, logger)
 	defer cleanupAudit()
 
