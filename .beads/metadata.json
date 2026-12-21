@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "mediawiki_mcp_server",
+  "project_id": "7af1afa6-0f99-42ae-abb4-8580317920a6"
+}
