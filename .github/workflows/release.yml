@@ -62,8 +62,12 @@ jobs:
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
+          # PostHog project key for opt-in usage analytics (see README, "Usage
+          # analytics"). It does nothing until a user sets MEDIAWIKI_ANALYTICS=1.
+          # Empty if the secret is missing: analytics can't be turned on.
+          POSTHOG_PROJECT_TOKEN: ${{ secrets.POSTHOG_PROJECT_TOKEN }}
         run: |
-          go build -ldflags="-s -w -X main.ServerVersion=${GITHUB_REF_NAME#v}" -o mediawiki-mcp-server-${{ matrix.suffix }}${{ matrix.ext }} .
+          go build -ldflags="-s -w -X main.ServerVersion=${GITHUB_REF_NAME#v} -X main.posthogToken=${POSTHOG_PROJECT_TOKEN}" -o mediawiki-mcp-server-${{ matrix.suffix }}${{ matrix.ext }} .
 
       - name: Build wiki CLI
         env:

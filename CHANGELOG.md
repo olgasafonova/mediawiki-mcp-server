@@ -4,6 +4,12 @@ All notable changes to MediaWiki MCP Server are documented here.
 
 ## [Unreleased]
 
+### Added
+- **Opt-in usage analytics.** Nothing is sent unless you set `MEDIAWIKI_ANALYTICS=1`. With it on, each tool call sends the tool name, timing, success or failure, result count, client and server version, and a random install ID to PostHog (EU region). Search terms, page titles, wiki addresses, results, page text and error text are never sent. `MEDIAWIKI_NO_ANALYTICS=1` or `DO_NOT_TRACK=1` always wins. See "Usage analytics" in the README.
+
+### Fixed
+- **The Docker image reports its version.** `/health` and the MCP handshake said `dev` in every image; they now give the release version.
+
 ## [1.36.3] - 2026-12-10
 
 ### Fixed

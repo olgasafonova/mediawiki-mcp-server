@@ -13,8 +13,14 @@ RUN go mod download
 # Copy source code
 COPY . .
 
-# Build binary
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o mediawiki-mcp-server .
+# Build binary. POSTHOG_PROJECT_TOKEN is the PostHog project key for opt-in
+# usage analytics (see README, "Usage analytics"). It is public by design: it can
+# only send events, and does nothing until MEDIAWIKI_ANALYTICS=1 is set. A build
+# argument, not a build secret, because a changed secret would not rebuild a
+# cached layer.
+ARG VERSION=dev
+ARG POSTHOG_PROJECT_TOKEN=
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s -X main.ServerVersion=${VERSION} -X main.posthogToken=${POSTHOG_PROJECT_TOKEN}" -o mediawiki-mcp-server .
 
 # Runtime stage
 FROM alpine:3.24
