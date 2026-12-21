@@ -54,6 +54,8 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             CERT_REFRESH=${{ github.run_id }}
+            VERSION=${{ steps.meta.outputs.version }}
+            POSTHOG_PROJECT_TOKEN=${{ secrets.POSTHOG_PROJECT_TOKEN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           platforms: linux/amd64,linux/arm64

@@ -140,5 +140,9 @@ curl http://localhost:8080/status
 | `MEDIAWIKI_UPLOAD_ALLOWED_DOMAINS` | No | Comma-separated host allowlist for `mediawiki_upload_file`'s `file_url` path (supports `*.` subdomain wildcards). Fail-closed: unset = no URL uploads allowed. Does not affect base64 `file_data` uploads. |
 | `MEDIAWIKI_MAX_UPLOAD_DATA_BYTES` | No | Max decoded size of a base64 `file_data` upload, in bytes (default: `104857600`, i.e. 100 MiB, matching MediaWiki's default `$wgMaxUploadSize`). |
 | `MCP_AUTH_TOKEN` | No | Bearer token for HTTP authentication |
+| `MEDIAWIKI_ANALYTICS` | No | Set to `1` to send [usage analytics](README.md#usage-analytics). Off by default. On a shared server this applies to all its users. |
+| `MEDIAWIKI_NO_ANALYTICS`, `DO_NOT_TRACK` | No | Set either to `1` to keep usage analytics off, whatever else is set |
+| `POSTHOG_PROJECT_TOKEN` | No | Send usage analytics to your own PostHog project. Does not turn analytics on. |
+| `POSTHOG_HOST` | No | PostHog address (default: `https://eu.i.posthog.com`) |
 | `WIKI_NO_SESSION_CACHE` | No | Set to any non-empty value to disable the `wiki` CLI session cache |
 | `XDG_CONFIG_HOME` | No | Overrides session cache location (default: `~/.config/wiki/sessions.json`) |

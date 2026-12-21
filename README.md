@@ -134,6 +134,35 @@ pdftotext -v
 
 ---
 
+## Usage analytics
+
+Off by default. The MCP server sends nothing unless you set `MEDIAWIKI_ANALYTICS=1`. If you do, it sends usage events to PostHog (EU region), so the maintainer can see which tools get used and which fail.
+
+To turn it on, add the variable to your MCP client's `env` block:
+
+```json
+"env": { "MEDIAWIKI_ANALYTICS": "1" }
+```
+
+What each tool call sends:
+
+- the tool name, how long the call took, and whether it succeeded or failed
+- how many results a search or list tool found
+- the name and version of your MCP client (for example Claude Code) and of this server
+- a random install ID, made the first time analytics runs and saved in your user config folder as `mediawiki-mcp-server/install-id` (on macOS `~/Library/Application Support/mediawiki-mcp-server/install-id`). It tells installations apart without saying whose they are. Delete the file to get a new one.
+
+Never sent: search terms, page titles, wiki addresses, results, page text, error text, or your name or user name. The code keeps a [list of allowed fields](analytics.go) and drops everything else.
+
+Like any web request, each event reaches PostHog from your IP address, which PostHog can store. Events ask PostHog not to look up a location from it.
+
+**Shared HTTP servers:** whoever runs the server decides for everyone who uses it. If you turn analytics on, tell your users.
+
+To turn it off, remove the variable. `MEDIAWIKI_NO_ANALYTICS=1` or `DO_NOT_TRACK=1` keeps it off even when `MEDIAWIKI_ANALYTICS=1` is set. With analytics off, no install ID is created. When it is on, the server logs a line to stderr at startup.
+
+Release binaries and the Docker image carry the maintainer's PostHog key. To send events to your own PostHog project, also set `POSTHOG_PROJECT_TOKEN` (and `POSTHOG_HOST` if it is not in the EU region). A build from source has no key, so it needs your own. The `wiki` CLI has no analytics.
+
+---
+
 ## Troubleshooting
 
 Common issues and fixes live in [SETUP.md#troubleshooting](SETUP.md#troubleshooting). For deeper diagnostics, the HTTP server exposes `/health`, `/ready`, and `/status` endpoints — see [DEPLOYMENT.md](DEPLOYMENT.md).
