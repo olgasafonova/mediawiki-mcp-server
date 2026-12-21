@@ -2,13 +2,19 @@
 
 All notable changes to MediaWiki MCP Server are documented here.
 
-## [Unreleased]
+## [1.37.0] - 2026-12-21
 
 ### Added
 - **Opt-in usage analytics.** Nothing is sent unless you set `MEDIAWIKI_ANALYTICS=1`. With it on, each tool call sends the tool name, timing, success or failure, result count, client and server version, and a random install ID to PostHog (EU region). Search terms, page titles, wiki addresses, results, page text and error text are never sent. `MEDIAWIKI_NO_ANALYTICS=1` or `DO_NOT_TRACK=1` always wins. See "Usage analytics" in the README.
 
 ### Fixed
 - **The Docker image reports its version.** `/health` and the MCP handshake said `dev` in every image; they now give the release version.
+
+### Security
+- `golang.org/x/net` 0.63.0 to 0.64.0, which fixes GO-2026-7052 (excessive CPU use in `ReverseProxy` when forwarding many trailers).
+
+### Changed
+- Dependency bumps (#174): `github.com/modelcontextprotocol/go-sdk` 1.9.0 to 1.9.1, which accepts integer arguments written as `3.0` or `1e2` again, and `golang.org/x/text` 0.44.0 to 0.45.0.
 
 ## [1.36.3] - 2026-12-10
 
