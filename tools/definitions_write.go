@@ -80,11 +80,12 @@ PARAMETERS:
 - title: Page name (required)
 - text: Text to format (required)
 - format: Formatting type (required):
-  - "strikethrough": ~~text~~ (for removed/former items)
+  - "strikethrough": <s>text</s> (for removed/former items)
   - "bold": '''text'''
   - "italic": ''text''
   - "underline": <u>text</u>
   - "code": <code>text</code>
+  - "nowiki": <nowiki>text</nowiki>
 - all: Format all occurrences (default false)
 - preview: Preview changes without saving. Omit to preview (default true); set preview=false to apply.
 - summary: Edit summary
