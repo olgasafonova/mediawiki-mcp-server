@@ -6,15 +6,11 @@ Markdown skills loaded by Claude Code when the plugin is installed. Each skill l
 
 ```
 skills/
-├── wiki-publish/
-│   └── SKILL.md
-├── wiki-audit/
-│   └── SKILL.md
-├── wiki-lint/
-│   └── SKILL.md
-└── wiki-research/
+└── wiki-publish/
     └── SKILL.md
 ```
+
+`wiki-audit`, `wiki-lint` and `wiki-research` are planned and have no folder yet.
 
 Skill bodies follow the [Anthropic Skills format](https://docs.claude.com/en/docs/agents-and-tools/agent-skills): YAML frontmatter (`name`, `description`, `allowed-tools`) followed by markdown body with trigger phrases, steps, and gotchas.
 
@@ -30,4 +26,4 @@ A typical skill body:
 
 ## Status
 
-Empty. Skills are tracked as separate beads in the `mediawiki-mcp-server` project. See [`../../MULTI-SURFACE-DISTRIBUTION.md`](../../MULTI-SURFACE-DISTRIBUTION.md) for the roadmap.
+`wiki-publish` is written. `wiki-audit`, `wiki-lint` and `wiki-research` are planned and tracked as separate beads in the `mediawiki-mcp-server` project. See [`../../MULTI-SURFACE-DISTRIBUTION.md`](../../MULTI-SURFACE-DISTRIBUTION.md) for the roadmap.

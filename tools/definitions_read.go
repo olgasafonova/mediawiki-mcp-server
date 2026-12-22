@@ -20,7 +20,7 @@ PARAMETERS:
 - title: Page name (required)
 - format: "wikitext" (default) or "html"
 
-RETURNS: Page content in requested format. Large pages truncated at 25KB.`,
+RETURNS: Page content in requested format. Content over 250,000 bytes (about 250 KB) is cut there, with truncated=true and a message; read the rest by section with mediawiki_get_sections.`,
 		ReadOnly:  true,
 		OpenWorld: true,
 	},

@@ -4,7 +4,7 @@ Import @README.md
 
 ## Build & Test
 ```bash
-make check              # Lint + tests
+make lint test          # Lint + tests
 go test ./...           # Run tests
 go build .              # Build binary
 ```
