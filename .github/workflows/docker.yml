@@ -4,8 +4,17 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  # CI already compiles every pull request for linux/amd64 and linux/arm64. The
+  # image is built only when a file changes that can break just the image: go.mod
+  # is here because it can ask for a newer Go than the base image has.
   pull_request:
     branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/docker.yml
+      - go.mod
+      - go.sum
 
 env:
   REGISTRY: ghcr.io
@@ -45,6 +54,8 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=sha
 
+      # No layer cache on purpose. It saved about 10 seconds of downloads, took 40
+      # to store, and filled the storage that the Go caches in ci.yml need.
       - name: Build and push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -56,6 +67,4 @@ jobs:
             CERT_REFRESH=${{ github.run_id }}
             VERSION=${{ steps.meta.outputs.version }}
             POSTHOG_PROJECT_TOKEN=${{ secrets.POSTHOG_PROJECT_TOKEN }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
           platforms: linux/amd64,linux/arm64
