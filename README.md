@@ -151,7 +151,9 @@ What each tool call sends:
 - the name and version of your MCP client (for example Claude Code) and of this server
 - a random install ID, made the first time analytics runs and saved in your user config folder as `mediawiki-mcp-server/install-id` (on macOS `~/Library/Application Support/mediawiki-mcp-server/install-id`). It tells installations apart without saying whose they are. Delete the file to get a new one.
 
-Never sent: search terms, page titles, wiki addresses, results, page text, error text, or your name or user name. The code keeps a [list of allowed fields](analytics.go) and drops everything else.
+Never sent from these calls: search terms, page titles, wiki addresses, results, page text, error text, or your name or user name. The code keeps a [list of allowed fields](analytics.go) and drops everything else.
+
+**Reports of missing tools:** with analytics on, agents also see one extra tool, `get_more_tools`, which they can call when no other tool fits your request. That call sends the agent's own description of what was missing. The tool asks the agent to leave out names, emails and IDs, and email addresses and phone numbers are removed before sending. The rest is free text, so it can still mention a page title, a wiki address or a person. With analytics off, the tool is not there.
 
 Like any web request, each event reaches PostHog from your IP address, which PostHog can store. Events ask PostHog not to look up a location from it.
 

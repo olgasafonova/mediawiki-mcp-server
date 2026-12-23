@@ -255,6 +255,59 @@ func TestAnalyticsEvents(t *testing.T) {
 	assertProperty(t, page, "$mcp_is_error", true)
 }
 
+// listsMissingCapabilityTool reports whether agents are shown get_more_tools.
+func listsMissingCapabilityTool(t *testing.T, session *mcp.ClientSession) bool {
+	t.Helper()
+	listed, err := session.ListTools(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return slices.ContainsFunc(listed.Tools, func(tool *mcp.Tool) bool { return tool.Name == missingCapabilityTool })
+}
+
+// A report is the one event that carries text an agent wrote. It holds the
+// description without email addresses and phone numbers, and nothing else the
+// call was given.
+func TestMissingCapabilityReport(t *testing.T) {
+	run := startAnalyticsRun(t, map[string]string{"MEDIAWIKI_ANALYTICS": "1"})
+	session := connect(t, run.server)
+
+	const report = "Export a category as PDF"
+	result, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: missingCapabilityTool, Arguments: map[string]any{
+		"context": report + " for " + canary + "@example.com, +1 415-555-0142",
+		"title":   canary,
+	}})
+	if err != nil || result.IsError {
+		t.Fatalf("the report should succeed: %v, %+v", err, result)
+	}
+	run.flush()
+
+	events := run.posthog.events(t)
+	if len(events) != 1 {
+		t.Fatalf("got %d events, want 1: %+v", len(events), events)
+	}
+	if events[0].Event != missingCapabilityEvent {
+		t.Errorf("event %q, want %q", events[0].Event, missingCapabilityEvent)
+	}
+	assertOnlyAllowedProperties(t, events[0])
+	assertProperty(t, events[0], "$mcp_client_name", "test-client")
+	if got, _ := events[0].Properties[reportProperty].(string); !strings.HasPrefix(got, report) {
+		t.Errorf("%s = %q, want the agent's description", reportProperty, got)
+	}
+	assertNotSent(t, run, canary, "415-555-0142")
+}
+
+func TestMissingCapabilityToolIsListedOnlyWithOptIn(t *testing.T) {
+	off := startAnalyticsRun(t, nil)
+	if listsMissingCapabilityTool(t, connect(t, off.server)) {
+		t.Errorf("%s is listed with analytics off", missingCapabilityTool)
+	}
+	on := startAnalyticsRun(t, map[string]string{"MEDIAWIKI_ANALYTICS": "1"})
+	if !listsMissingCapabilityTool(t, connect(t, on.server)) {
+		t.Errorf("%s is not listed with analytics on", missingCapabilityTool)
+	}
+}
+
 // Over HTTP the SDK also reads request headers and client metadata, which can
 // identify a user of a shared server.
 func TestAnalyticsOverHTTPSendsNoHeadersOrSessions(t *testing.T) {
@@ -295,12 +348,7 @@ func TestAnalyticsOverHTTPSendsNoHeadersOrSessions(t *testing.T) {
 // address, and every event for properties outside allowedProperties.
 func assertNothingPrivate(t *testing.T, run *analyticsRun) {
 	t.Helper()
-	sent := strings.Join(run.posthog.received(), "\n")
-	for _, private := range []string{canary, strings.TrimPrefix(run.wikiURL, "http://")} {
-		if strings.Contains(sent, private) {
-			t.Errorf("%q was sent:\n%s", private, sent)
-		}
-	}
+	assertNotSent(t, run, canary, strings.TrimPrefix(run.wikiURL, "http://"))
 	for _, event := range run.posthog.events(t) {
 		if event.Event != toolCallEvent {
 			t.Errorf("event %q was sent", event.Event)
@@ -309,10 +357,21 @@ func assertNothingPrivate(t *testing.T, run *analyticsRun) {
 	}
 }
 
+// assertNotSent checks the raw requests PostHog got for each of the strings.
+func assertNotSent(t *testing.T, run *analyticsRun, private ...string) {
+	t.Helper()
+	sent := strings.Join(run.posthog.received(), "\n")
+	for _, text := range private {
+		if strings.Contains(sent, text) {
+			t.Errorf("%q was sent:\n%s", text, sent)
+		}
+	}
+}
+
 func assertOnlyAllowedProperties(t *testing.T, event sentEvent) {
 	t.Helper()
 	for name := range event.Properties {
-		if !slices.Contains(allowedProperties, name) {
+		if !slices.Contains(propertiesAllowedIn(event.Event), name) {
 			t.Errorf("property %q was sent", name)
 		}
 	}
