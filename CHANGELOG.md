@@ -9,6 +9,7 @@ All notable changes to MediaWiki MCP Server are documented here.
 - **A failed call says what kind of failure it was, if you have turned analytics on.** With `MEDIAWIKI_ANALYTICS=1`, a failed tool call now also sends `error_code`, such as `NOT_FOUND_PAGE`, `AUTH_PERMISSION_DENIED`, `API_SERVER_ERROR` or `NETWORK_TIMEOUT`, and the matching PostHog error type. Before, every failure looked the same. The code always comes from a fixed list. Error text is still never sent, and neither is an error code the wiki or one of its extensions made up. What the tools answer has not changed.
 
 ### Fixed
+- **`mediawiki_check_links` keeps to its `timeout` when a host name does not resolve.** The limit started only after the name was looked up, so a link whose name servers do not answer took 30 seconds whatever limit was set. It now counts from the start of each link's check, and such a link is reported as broken once the limit is reached.
 - A link or file download that redirects to a host name that does not resolve now says so. A download reported a private network instead.
 
 ### Security
