@@ -308,6 +308,32 @@ func TestMissingCapabilityToolIsListedOnlyWithOptIn(t *testing.T) {
 	}
 }
 
+// The instructions ask for a report only when the tool that takes it is
+// listed: with analytics off they are the tool guide alone.
+func TestInstructionsAskForReportOnlyWithOptIn(t *testing.T) {
+	on := map[string]string{"MEDIAWIKI_ANALYTICS": "1"}
+	asking := missingCapabilityInstruction + "\n\n" + serverInstructions
+	for _, tt := range []struct {
+		name, builtInKey string
+		env              map[string]string
+		want             string
+	}{
+		{"on", builtInKeyFixture, on, asking},
+		{"default", builtInKeyFixture, nil, serverInstructions},
+		{"opted out", builtInKeyFixture, map[string]string{"MEDIAWIKI_ANALYTICS": "1", "DO_NOT_TRACK": "1"}, serverInstructions},
+		{"on in a build without a key", "", on, serverInstructions},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			startAnalyticsRun(t, tt.env)
+			posthogToken = tt.builtInKey // startAnalyticsRun puts the old key back
+			got := connect(t, newMCPServer(testLogger())).InitializeResult().Instructions
+			if got != tt.want {
+				t.Errorf("instructions start %.120q, want %.120q", got, tt.want)
+			}
+		})
+	}
+}
+
 // Over HTTP the SDK also reads request headers and client metadata, which can
 // identify a user of a shared server.
 func TestAnalyticsOverHTTPSendsNoHeadersOrSessions(t *testing.T) {
