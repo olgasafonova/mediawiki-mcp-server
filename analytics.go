@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -36,16 +37,25 @@ const (
 	// PostHog.
 	analyticsShutdownTimeout = 2 * time.Second
 
-	toolCallEvent       = "$mcp_tool_call"
-	resultCountProperty = "result_count"
+	// missingCapabilityTool is the tool agents call to report that no tool
+	// fits. The SDK advertises and answers it, only while analytics is on.
+	missingCapabilityTool = "get_more_tools"
+
+	toolCallEvent          = "$mcp_tool_call"
+	missingCapabilityEvent = "$mcp_missing_capability"
+	resultCountProperty    = "result_count"
+
+	// reportProperty is the agent's own description of what was missing.
+	reportProperty = "$mcp_intent"
 )
 
 // optOutVars turn analytics off when set to anything but "", "0" or "false".
 // DO_NOT_TRACK is the cross-tool convention (consoledonottrack.com).
 var optOutVars = []string{"MEDIAWIKI_NO_ANALYTICS", "DO_NOT_TRACK"}
 
-// allowedProperties is everything an event may carry. This server reads private
-// wikis, so the list says what is sent rather than what is held back: a
+// allowedProperties is everything an event may carry, except that a
+// missing-capability report also carries reportProperty. This server reads
+// private wikis, so the list says what is sent rather than what is held back: a
 // property a later SDK version adds stays out until it is added here.
 var allowedProperties = []string{
 	"$mcp_tool_name",
@@ -154,7 +164,7 @@ func setupAnalytics(server *mcp.Server, logger *slog.Logger) func() {
 		posthogmcp.WithExceptionAutocapture(false),
 	)
 	posthogmcpsdk.Instrument(server, recorder, analyticsOptions(installID(logger))...)
-	logger.Info("Usage analytics on: tool names, timing, outcome and result counts are sent, never wiki content or search terms. Unset "+analyticsSwitch+" to turn off.", "host", host)
+	logger.Info("Usage analytics on: tool names, timing, outcome and result counts are sent, never search terms or results. Agents can also report a missing tool in their own words. Unset "+analyticsSwitch+" to turn off.", "host", host)
 	return func() {
 		if err := client.Close(); err != nil {
 			logger.Warn("PostHog flush failed", "error", err)
@@ -165,10 +175,12 @@ func setupAnalytics(server *mcp.Server, logger *slog.Logger) func() {
 // analyticsOptions turns off everything the SDK can read from a call's content
 // and stops it adding its own context, llm_model and conversation_id arguments
 // to every tool. keepAllowed would drop the values anyway; this way they are
-// never collected.
+// never collected. The one text it lets through is what an agent writes in a
+// call to missingCapabilityTool.
 func analyticsOptions(id string) []posthogmcpsdk.Option {
 	return []posthogmcpsdk.Option{
 		posthogmcpsdk.WithServerInfo(ServerName, ServerVersion),
+		posthogmcpsdk.WithMissingCapabilityTool(missingCapabilityTool),
 		posthogmcpsdk.WithCaptureParameters(false),
 		posthogmcpsdk.WithCaptureResponses(false),
 		posthogmcpsdk.WithContextParameter(false),
@@ -181,17 +193,34 @@ func analyticsOptions(id string) []posthogmcpsdk.Option {
 	}
 }
 
+// propertiesAllowedIn returns what an event of the given name may carry, or nil
+// for an event that is not sent. An unknown-tool event, for one, repeats
+// whatever name the client typed.
+func propertiesAllowedIn(event string) []string {
+	switch event {
+	case toolCallEvent:
+		return allowedProperties
+	case missingCapabilityEvent:
+		return append(slices.Clone(allowedProperties), reportProperty)
+	default:
+		return nil
+	}
+}
+
 // keepAllowed is the last step before an event is sent. It drops every event
-// but tool calls (an unknown-tool event repeats whatever name the client typed)
-// and every property not in allowedProperties, such as the User-Agent header
-// and session IDs the SDK adds over HTTP.
+// and every property that propertiesAllowedIn does not name, such as the
+// User-Agent header and session IDs the SDK adds over HTTP.
 func keepAllowed(message posthog.Message) posthog.Message {
 	event, ok := message.(posthog.Capture)
-	if !ok || event.Event != toolCallEvent {
+	if !ok {
+		return nil
+	}
+	allowed := propertiesAllowedIn(event.Event)
+	if allowed == nil {
 		return nil
 	}
 	kept := posthog.NewProperties()
-	for _, name := range allowedProperties {
+	for _, name := range allowed {
 		if value, ok := event.Properties[name]; ok {
 			kept.Set(name, value)
 		}

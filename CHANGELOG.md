@@ -2,6 +2,11 @@
 
 All notable changes to MediaWiki MCP Server are documented here.
 
+## [Unreleased]
+
+### Added
+- **Agents can report a missing tool, if you have turned analytics on.** With `MEDIAWIKI_ANALYTICS=1`, the server lists one extra tool, `get_more_tools`, for when no other tool fits the request. A call sends the agent's description of what was missing to PostHog. **This is new for anyone who already set the variable:** the description is free text, so it can mention a page title, a wiki address or a person, which no event could before. Email addresses and phone numbers are removed first. Without the variable nothing changes. See "Usage analytics" in the README.
+
 ## [1.37.0] - 2026-12-21
 
 ### Added
