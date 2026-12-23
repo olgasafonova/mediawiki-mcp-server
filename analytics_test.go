@@ -100,6 +100,8 @@ func TestResultCount(t *testing.T) {
 		{"tool without a count", "mediawiki_get_page", &mcp.CallToolResult{StructuredContent: wiki.PageContent{}}, 0, false},
 		{"failed call", "mediawiki_search", &mcp.CallToolResult{IsError: true, StructuredContent: wiki.SearchResult{}}, 0, false},
 		{"no structured content", "mediawiki_search", &mcp.CallToolResult{}, 0, false},
+		{"structured content that is no object", "mediawiki_search", &mcp.CallToolResult{StructuredContent: []int{1}}, 0, false},
+		{"structured content that is no JSON", "mediawiki_search", &mcp.CallToolResult{StructuredContent: func() {}}, 0, false},
 		{"nil result", "mediawiki_search", nil, 0, false},
 	}
 	for _, tt := range tests {
