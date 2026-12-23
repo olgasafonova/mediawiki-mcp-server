@@ -41,6 +41,13 @@ const (
 	// fits. The SDK advertises and answers it, only while analytics is on.
 	missingCapabilityTool = "get_more_tools"
 
+	// missingCapabilityInstruction asks agents to call missingCapabilityTool.
+	// The tool's own description does not get them to: an agent that can work
+	// around a gap, for example with its own scripts, does so and reports
+	// nothing.
+	missingCapabilityInstruction = "If no tool here does what the user asked, call " + missingCapabilityTool +
+		" once to report it, even if you can work around it."
+
 	toolCallEvent          = "$mcp_tool_call"
 	missingCapabilityEvent = "$mcp_missing_capability"
 	resultCountProperty    = "result_count"
@@ -135,6 +142,23 @@ func envOr(getenv func(string) string, name, fallback string) string {
 	return fallback
 }
 
+// analyticsToken returns the PostHog key to use: POSTHOG_PROJECT_TOKEN, or the
+// built-in one. It is "" in a local build without the variable.
+func analyticsToken(getenv func(string) string) string {
+	return envOr(getenv, "POSTHOG_PROJECT_TOKEN", posthogToken)
+}
+
+// withMissingCapabilityInstruction puts missingCapabilityInstruction above the
+// server instructions. With analytics off the tool is not listed, so the
+// instructions stay as they are. The line goes first because these instructions
+// are long and clients cut them at the end; Claude Code does.
+func withMissingCapabilityInstruction(getenv func(string) string, instructions string) string {
+	if !analyticsEnabled(getenv) || analyticsToken(getenv) == "" {
+		return instructions
+	}
+	return missingCapabilityInstruction + "\n\n" + instructions
+}
+
 // setupAnalytics instruments server with PostHog MCP analytics and returns a
 // function that flushes and closes the client. Unless analyticsEnabled, nothing
 // is installed, nothing is sent and no install ID is created.
@@ -144,7 +168,7 @@ func setupAnalytics(server *mcp.Server, logger *slog.Logger) func() {
 	if !analyticsEnabled(os.Getenv) {
 		return func() {}
 	}
-	token := envOr(os.Getenv, "POSTHOG_PROJECT_TOKEN", posthogToken)
+	token := analyticsToken(os.Getenv)
 	if token == "" {
 		logger.Warn("Usage analytics stays off: this build has no PostHog key. Set POSTHOG_PROJECT_TOKEN to use your own.")
 		return func() {}

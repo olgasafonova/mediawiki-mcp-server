@@ -307,7 +307,7 @@ func newMCPServer(logger *slog.Logger) *mcp.Server {
 		// Without this, AddTool triggers a notification before the client
 		// completes the initialize handshake, causing intermittent failures.
 		Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}},
-		Instructions: serverInstructions,
+		Instructions: withMissingCapabilityInstruction(os.Getenv, serverInstructions),
 	})
 
 	// SEP-2549 requires ttlMs and cacheScope on every cacheable result, but the
