@@ -1,5 +1,6 @@
-# Build stage
-FROM golang:1.26-alpine AS builder
+# Build stage. It runs on the build machine's own platform and cross-compiles:
+# compiling Go for arm64 in an emulator took over 7 minutes on an amd64 runner.
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
 
 WORKDIR /app
 
@@ -20,7 +21,9 @@ COPY . .
 # cached layer.
 ARG VERSION=dev
 ARG POSTHOG_PROJECT_TOKEN=
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s -X main.ServerVersion=${VERSION} -X main.posthogToken=${POSTHOG_PROJECT_TOKEN}" -o mediawiki-mcp-server .
+# Set by BuildKit to the platform the image is for
+ARG TARGETOS TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -ldflags="-w -s -X main.ServerVersion=${VERSION} -X main.posthogToken=${POSTHOG_PROJECT_TOKEN}" -o mediawiki-mcp-server .
 
 # Runtime stage
 FROM alpine:3.24
