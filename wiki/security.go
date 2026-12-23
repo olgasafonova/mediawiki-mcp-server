@@ -1,6 +1,7 @@
 package wiki
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"net/http"
@@ -158,23 +159,31 @@ var linkCheckClient = &http.Client{
 		DisableCompression:  true, // Link checking doesn't need compression
 		ForceAttemptHTTP2:   true,
 	},
-	CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		// Allow up to 5 redirects
-		if len(via) >= 5 {
-			return fmt.Errorf("too many redirects")
-		}
+	CheckRedirect: refusePrivateRedirect,
+}
 
-		// Also validate redirect targets to prevent SSRF via redirect
-		lastReq := via[len(via)-1]
-		if hostname := lastReq.URL.Hostname(); hostname != "" {
-			isPrivate, _ := isPrivateHost(hostname)
-			if isPrivate {
-				return coded(SSRFCodeRedirect, "redirect to private network blocked")
-			}
+// refusePrivateRedirect is the CheckRedirect of both clients that open addresses
+// someone else chose. req is where the redirect leads and via is where it came
+// from; only the target matters. Without this check a public server could answer
+// 302 Location: http://169.254.169.254/ and http.Client would follow it, with
+// only safeDialer left to stop it.
+func refusePrivateRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 5 {
+		return fmt.Errorf("too many redirects")
+	}
+	isPrivate, ssrfErr := isPrivateHostWithin(req.Context(), req.URL.Hostname())
+	if ssrfErr != nil {
+		return ssrfErr // the name does not resolve; refused, as in validateFileURL
+	}
+	if isPrivate {
+		return &SSRFError{
+			Code:    SSRFCodeRedirect,
+			URL:     req.URL.String(),
+			Reason:  "redirect to private network blocked",
+			Blocked: true,
 		}
-
-		return nil
-	},
+	}
+	return nil
 }
 
 func init() {
@@ -223,9 +232,9 @@ func isPrivateIP(ip net.IP) bool {
 }
 
 // downloadClient is a shared HTTP client for file downloads with SSRF protections.
-// Mirrors linkCheckClient: safeDialer for DNS-rebinding protection plus a
-// CheckRedirect that re-validates redirect targets so a public host can't
-// 302 the download path into a private network (e.g. cloud metadata).
+// Mirrors linkCheckClient: safeDialer for DNS-rebinding protection plus
+// refusePrivateRedirect, so a public host can't 302 the download path into a
+// private network (e.g. cloud metadata).
 var downloadClient = &http.Client{
 	Timeout: 60 * time.Second,
 	Transport: &http.Transport{
@@ -236,29 +245,7 @@ var downloadClient = &http.Client{
 		TLSHandshakeTimeout: 10 * time.Second,
 		ForceAttemptHTTP2:   true,
 	},
-	CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		// Allow up to 5 redirects (matches linkCheckClient).
-		if len(via) >= 5 {
-			return fmt.Errorf("too many redirects")
-		}
-
-		// Re-validate the redirect target. Without this, a public-IP server
-		// could return 302 Location: http://169.254.169.254/ and the Go
-		// http.Client would happily follow it.
-		if hostname := req.URL.Hostname(); hostname != "" {
-			isPrivate, _ := isPrivateHost(hostname)
-			if isPrivate {
-				return &SSRFError{
-					Code:    SSRFCodeRedirect,
-					URL:     req.URL.String(),
-					Reason:  "redirect to private network blocked",
-					Blocked: true,
-				}
-			}
-		}
-
-		return nil
-	},
+	CheckRedirect: refusePrivateRedirect,
 }
 
 // validateFileURL checks whether a download URL is safe to fetch.
@@ -330,13 +317,18 @@ func validateFileURL(rawURL string) error {
 // Returns (true, nil) if private, (false, nil) if public, (true, error) if DNS fails
 // SECURITY: Fails closed - DNS errors are treated as potentially private (blocked)
 func isPrivateHost(hostname string) (bool, error) {
+	return isPrivateHostWithin(context.Background(), hostname)
+}
+
+// isPrivateHostWithin is isPrivateHost for a caller with a time limit. Without
+// one, a name whose servers do not answer takes 30 seconds.
+func isPrivateHostWithin(ctx context.Context, hostname string) (bool, error) {
 	// First, try to parse as an IP directly
 	if ip := net.ParseIP(hostname); ip != nil {
 		return isPrivateIP(ip), nil
 	}
 
-	// Resolve hostname with timeout
-	ips, err := net.LookupIP(hostname)
+	ips, err := net.DefaultResolver.LookupIP(ctx, "ip", hostname)
 	if err != nil {
 		// SECURITY: Fail closed - DNS errors could hide SSRF attempts
 		// An attacker could use DNS that times out initially then resolves to private IP
