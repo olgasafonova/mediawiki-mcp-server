@@ -15,7 +15,7 @@ func isCheckableLinkScheme(scheme string) bool {
 	return scheme == "http" || scheme == "https"
 }
 
-func validateLinkURLForCheck(rawURL string) (LinkCheckResult, bool) {
+func validateLinkURLForCheck(ctx context.Context, rawURL string) (LinkCheckResult, bool) {
 	r := LinkCheckResult{URL: rawURL}
 	parsed, err := url.Parse(rawURL)
 	if err != nil || !isCheckableLinkScheme(parsed.Scheme) {
@@ -29,7 +29,7 @@ func validateLinkURLForCheck(rawURL string) (LinkCheckResult, bool) {
 		// No hostname to test for SSRF; treat as caller's responsibility but pass.
 		return r, true
 	}
-	isPrivate, ssrfErr := isPrivateHost(hostname)
+	isPrivate, ssrfErr := isPrivateHostWithin(ctx, hostname)
 	if !isPrivate {
 		return r, true
 	}
@@ -46,12 +46,9 @@ func validateLinkURLForCheck(rawURL string) (LinkCheckResult, bool) {
 // fetchLinkStatus issues a HEAD request, falling back to GET if the server
 // rejects HEAD, and writes the resulting status onto r. Marks Broken=true if
 // the request fails or returns 4xx/5xx.
-func fetchLinkStatus(ctx context.Context, rawURL string, timeout time.Duration, r *LinkCheckResult) {
-	reqCtx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-
+func fetchLinkStatus(ctx context.Context, rawURL string, r *LinkCheckResult) {
 	makeRequest := func(method string) (*http.Response, error) {
-		req, _ := http.NewRequestWithContext(reqCtx, method, rawURL, nil)
+		req, _ := http.NewRequestWithContext(ctx, method, rawURL, nil)
 		req.Header.Set("User-Agent", "MediaWiki-MCP-LinkChecker/1.0")
 		return linkCheckClient.Do(req) // #nosec G704 -- link checker intentionally fetches external URLs
 	}
@@ -74,13 +71,18 @@ func fetchLinkStatus(ctx context.Context, rawURL string, timeout time.Duration, 
 	}
 }
 
-// checkSingleLink performs validation + status fetch for a single URL.
+// checkSingleLink performs validation + status fetch for a single URL. The
+// timeout covers both: validation looks up the host name, which takes 30
+// seconds when its servers do not answer.
 func checkSingleLink(ctx context.Context, rawURL string, timeout time.Duration) LinkCheckResult {
-	r, ok := validateLinkURLForCheck(rawURL)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	r, ok := validateLinkURLForCheck(ctx, rawURL)
 	if !ok {
 		return r
 	}
-	fetchLinkStatus(ctx, rawURL, timeout, &r)
+	fetchLinkStatus(ctx, rawURL, &r)
 	return r
 }
 

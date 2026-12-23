@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -19,11 +20,15 @@ const (
 // the hosts it was asked for.
 type redirectingWeb struct {
 	from, to string
-	visited  []string
+
+	mu      sync.Mutex
+	visited []string
 }
 
 func (w *redirectingWeb) RoundTrip(req *http.Request) (*http.Response, error) {
+	w.mu.Lock()
 	w.visited = append(w.visited, req.URL.Host)
+	w.mu.Unlock()
 	resp := &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Body: http.NoBody, Request: req}
 	if req.URL.String() == w.from {
 		resp.StatusCode = http.StatusFound
@@ -79,15 +84,21 @@ func TestRedirectsAreJudgedByTheirTarget(t *testing.T) {
 	}
 }
 
-// A name whose servers do not answer takes half a minute to fail. Someone who
-// gave a link one second must not wait for that.
-func TestRedirectCheckKeepsToTheTimeLimit(t *testing.T) {
+// silenceDNS makes every lookup of a name wait for an answer that never comes.
+func silenceDNS(t *testing.T) {
+	t.Helper()
 	resolver := net.DefaultResolver
 	t.Cleanup(func() { net.DefaultResolver = resolver })
 	net.DefaultResolver = &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		<-ctx.Done()
 		return nil, ctx.Err()
 	}}
+}
+
+// A name whose servers do not answer takes half a minute to fail. Someone who
+// gave a link one second must not wait for that.
+func TestRedirectCheckKeepsToTheTimeLimit(t *testing.T) {
+	silenceDNS(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 	defer cancel()
 

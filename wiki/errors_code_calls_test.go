@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -32,9 +33,17 @@ func calling[A, R any](method func(*Client, context.Context, A) (R, error), args
 // request the same answer.
 func loggedInClient(t *testing.T, answer string) *Client {
 	t.Helper()
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	return loggedInClientOn(t, func(url.Values) string { return answer })
+}
+
+// loggedInClientOn is loggedInClient for a wiki whose answer depends on the
+// parameters of the request.
+func loggedInClientOn(t *testing.T, answer func(url.Values) string) *Client {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, answer)
+		_, _ = io.WriteString(w, answer(r.Form))
 	}))
 	t.Cleanup(server.Close)
 	client := NewClient(&Config{
@@ -78,6 +87,7 @@ const (
 	nothing      = `{}`
 	emptyQuery   = `{"query":{}}`
 	noPages      = `{"query":{"pages":{}}}`
+	missingPage  = `{"query":{"pages":{"-1":{"missing":""}}}}`
 	titleFixture = "Some page"
 )
 
@@ -170,7 +180,8 @@ func TestAnswersWithoutThePage(t *testing.T) {
 		{"page without text", onePage(`"revisions":[{"slots":{"main":{}}}]`), readPage, "has no content"},
 		{"page without HTML", `{"parse":{"text":{}}}`, readHTML, "has no HTML content"},
 		{"page info", noPages, readInfo, "page 'Some page' not found"},
-		{"revisions", `{"query":{"pages":{"-1":{"missing":""}}}}`, readHistory, "page 'Some page' not found"},
+		{"external links", missingPage, readLinks, "page 'Some page' does not exist"},
+		{"revisions", missingPage, readHistory, "page 'Some page' not found"},
 	})
 }
 
@@ -186,12 +197,25 @@ func TestMissingArguments(t *testing.T) {
 		{"summary without title", nothing, calling((*Client).GetPageSummary, GetPageSummaryArgs{}), "title is required"},
 		{"related pages without title", nothing, calling((*Client).GetRelated, GetRelatedArgs{}), "title is required"},
 		{"sections without title", nothing, calling((*Client).GetSections, GetSectionsArgs{}), "title is required"},
+		{"external links without title", nothing, calling((*Client).GetExternalLinks, GetExternalLinksArgs{}), "title is required"},
+		{"external links of no pages", nothing, calling((*Client).GetExternalLinksBatch, GetExternalLinksBatchArgs{}), "at least one title is required"},
+		{"backlinks without title", nothing, calling((*Client).GetBacklinks, GetBacklinksArgs{}), "title is required"},
+		{"link check without links", nothing, calling((*Client).CheckLinks, CheckLinksArgs{}), "at least one URL is required"},
+		{"broken links without pages or category", nothing, calling((*Client).FindBrokenInternalLinks, FindBrokenInternalLinksArgs{}), "pages"},
 		{"search and read without query", nothing, calling((*Client).SearchAndRead, SearchAndReadArgs{}), "query is required"},
 		{"search in page without title", nothing, calling((*Client).SearchInPage, SearchInPageArgs{Query: "x"}), "title is required"},
 		{"search in page without query", nothing, calling((*Client).SearchInPage, SearchInPageArgs{Title: titleFixture}), "query is required"},
 		{"search in page with a broken regex", nothing,
 			calling((*Client).SearchInPage, SearchInPageArgs{Title: titleFixture, Query: "(", UseRegex: true}), "invalid regex"},
 	})
+}
+
+// A call that needs a login says that the login failed, not that it found nothing.
+func TestCallWhoseLoginFails(t *testing.T) {
+	client := loggedInClient(t, "<html>Down for maintenance</html>")
+	client.loggedIn = false
+	_, err := client.FindBrokenInternalLinks(t.Context(), FindBrokenInternalLinksArgs{Pages: []string{titleFixture}})
+	assertFailsWith(t, err, APICodeBadResponse, "failed to get login token")
 }
 
 func TestCallWithoutAWikiAddress(t *testing.T) {
