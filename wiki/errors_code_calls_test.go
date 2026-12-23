@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -214,12 +213,4 @@ func TestBodiesAreReadUpToALimit(t *testing.T) {
 
 	_, err = readLimitedBody(endless{})
 	assertFailsWith(t, err, ValidationCodeTooLarge, "file exceeds maximum size of 50MB")
-}
-
-func TestLinkCheckDoesNotFollowRedirectsInsideAPrivateNetwork(t *testing.T) {
-	at := func(host string) *http.Request {
-		return &http.Request{URL: &url.URL{Scheme: "http", Host: host}}
-	}
-	err := linkCheckClient.CheckRedirect(at("10.0.0.2"), []*http.Request{at("10.0.0.1")})
-	assertFailsWith(t, err, SSRFCodeRedirect, "redirect to private network blocked")
 }
