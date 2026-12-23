@@ -17,16 +17,26 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # setup-go names its cache after the files in cache-dependency-path, and never
+      # updates a cache that exists. With go.mod alone, all jobs share one name and
+      # the first to finish saves it: the tidy check, which has compiled nothing.
+      # So each job that compiles adds its own name.
+      - name: Name this job's build cache
+        run: echo "$GITHUB_JOB" > .cache-name
+
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.26'
           cache: true
+          cache-dependency-path: |
+            go.mod
+            .cache-name
 
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: v2.11.4
+          version: v2.12.2
           args: --timeout=5m
 
   test:
@@ -39,17 +49,25 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Name this job's build cache
+        run: echo "$GITHUB_JOB" > .cache-name
+
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ matrix.go-version }}
           cache: true
+          cache-dependency-path: |
+            go.mod
+            .cache-name
 
       - name: Download dependencies
         run: go mod download
 
+      # -count=1 runs every test. Without it, Go takes the results of unchanged
+      # packages from the build cache.
       - name: Run tests with race detection
-        run: go test -v -race -coverprofile=coverage.out -covermode=atomic ./...
+        run: go test -count=1 -v -race -coverprofile=coverage.out -covermode=atomic ./...
 
       - name: Upload coverage
         if: matrix.go-version == '1.26'
@@ -67,14 +85,32 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Name this job's build cache
+        run: echo "$GITHUB_JOB" > .cache-name
+
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.26'
           cache: true
+          cache-dependency-path: |
+            go.mod
+            .cache-name
+
+      # Gosec runs in a container and cannot see the cache from setup-go. The
+      # container finds runner.temp at /github/runner_temp. The name includes this
+      # file, because a new gosec version needs a new cache.
+      - name: Cache Gosec's build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/gosec
+          key: gosec-${{ runner.os }}-${{ hashFiles('go.mod', '.github/workflows/ci.yml') }}
 
       - name: Run Gosec
         uses: securego/gosec@6c70f4080af78ff259d58e42f1793c3db67900a3 # master
+        env:
+          GOCACHE: /github/runner_temp/gosec/build
+          GOMODCACHE: /github/runner_temp/gosec/mod
         with:
           args: -exclude-generated ./...
 
@@ -122,11 +158,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Name this job's build cache
+        run: echo "$GITHUB_JOB ${{ matrix.goos }} ${{ matrix.goarch }}" > .cache-name
+
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.26'
           cache: true
+          cache-dependency-path: |
+            go.mod
+            .cache-name
 
       - name: Build
         env:
