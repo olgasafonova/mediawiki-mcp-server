@@ -170,7 +170,7 @@ func detectValueInconsistencies(allValues map[string][]pageValueRef) []Inconsist
 
 func (c *Client) CompareTopic(ctx context.Context, args CompareTopicArgs) (CompareTopicResult, error) {
 	if args.Topic == "" {
-		return CompareTopicResult{}, fmt.Errorf("topic is required")
+		return CompareTopicResult{}, coded(ValidationCodeInvalid, "topic is required")
 	}
 	if err := c.EnsureLoggedIn(ctx); err != nil {
 		return CompareTopicResult{}, err

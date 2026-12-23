@@ -6,6 +6,7 @@ All notable changes to MediaWiki MCP Server are documented here.
 
 ### Added
 - **Agents can report a missing tool, if you have turned analytics on.** With `MEDIAWIKI_ANALYTICS=1`, the server lists one extra tool, `get_more_tools`, for when no other tool fits the request. The server instructions ask agents to call it even when they can work around the gap. A call sends the agent's description of what was missing to PostHog. **This is new for anyone who already set the variable:** the description is free text, so it can mention a page title, a wiki address or a person, which no event could before. Email addresses and phone numbers are removed first. Without the variable nothing changes. See "Usage analytics" in the README.
+- **A failed call says what kind of failure it was, if you have turned analytics on.** With `MEDIAWIKI_ANALYTICS=1`, a failed tool call now also sends `error_code`, such as `NOT_FOUND_PAGE`, `AUTH_PERMISSION_DENIED`, `API_SERVER_ERROR` or `NETWORK_TIMEOUT`, and the matching PostHog error type. Before, every failure looked the same. The code always comes from a fixed list. Error text is still never sent, and neither is an error code the wiki or one of its extensions made up. What the tools answer has not changed.
 
 ## [1.37.0] - 2026-12-21
 

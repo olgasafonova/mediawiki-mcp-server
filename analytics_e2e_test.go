@@ -114,11 +114,17 @@ type analyticsRun struct {
 // env. Everything the fake PostHog gets would have gone to PostHog.
 func startAnalyticsRun(t *testing.T, env map[string]string) *analyticsRun {
 	t.Helper()
+	return startAnalyticsRunOn(t, newFakeWiki(t).URL, env)
+}
+
+// startAnalyticsRunOn is startAnalyticsRun with a given wiki.
+func startAnalyticsRunOn(t *testing.T, wikiURL string, env map[string]string) *analyticsRun {
+	t.Helper()
 	builtIn := posthogToken
 	t.Cleanup(func() { posthogToken = builtIn })
 	posthogToken = builtInKeyFixture
 
-	run := &analyticsRun{posthog: newFakePostHog(t), wikiURL: newFakeWiki(t).URL, home: t.TempDir()}
+	run := &analyticsRun{posthog: newFakePostHog(t), wikiURL: wikiURL, home: t.TempDir()}
 	setConfigHome(t, run.home)
 	for _, name := range []string{"MEDIAWIKI_ANALYTICS", "MEDIAWIKI_NO_ANALYTICS", "DO_NOT_TRACK", "POSTHOG_PROJECT_TOKEN"} {
 		t.Setenv(name, env[name])

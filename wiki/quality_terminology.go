@@ -22,7 +22,7 @@ func (c *Client) CheckTerminology(ctx context.Context, args CheckTerminologyArgs
 		return CheckTerminologyResult{}, fmt.Errorf("failed to load glossary from '%s': %w", glossaryPage, err)
 	}
 	if len(glossary) == 0 {
-		return CheckTerminologyResult{}, fmt.Errorf("no terms found in glossary page '%s'", glossaryPage)
+		return CheckTerminologyResult{}, coded(ValidationCodeInvalid, "no terms found in glossary page '%s'", glossaryPage)
 	}
 
 	limit := normalizeLimit(args.Limit, 10, 50)

@@ -52,13 +52,13 @@ func (c *Client) UploadFile(ctx context.Context, args UploadFileArgs) (UploadFil
 // validateUploadArgs enforces required upload inputs.
 func validateUploadArgs(args UploadFileArgs) error {
 	if args.Filename == "" {
-		return fmt.Errorf("filename is required")
+		return coded(ValidationCodeInvalid, "filename is required")
 	}
 	if !hasUploadSource(args) {
-		return fmt.Errorf("either file_path, file_url, or file_data is required")
+		return coded(ValidationCodeInvalid, "either file_path, file_url, or file_data is required")
 	}
 	if hasConflictingSources(args) {
-		return fmt.Errorf("file_url and file_data are mutually exclusive; supply only one source")
+		return coded(ValidationCodeInvalid, "file_url and file_data are mutually exclusive; supply only one source")
 	}
 	return nil
 }
@@ -83,18 +83,18 @@ func resolveFileData(args *UploadFileArgs) error {
 		return nil
 	}
 	if len(args.FileData) > 0 {
-		return fmt.Errorf("file_data supplied both as raw bytes and base64; provide only one")
+		return coded(ValidationCodeInvalid, "file_data supplied both as raw bytes and base64; provide only one")
 	}
 
 	decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(args.FileDataB64))
 	if err != nil {
-		return fmt.Errorf("file_data is not valid base64 (%w); encode the raw file bytes with standard base64, RFC 4648", err)
+		return coded(ValidationCodeInvalid, "file_data is not valid base64 (%w); encode the raw file bytes with standard base64, RFC 4648", err)
 	}
 	if len(decoded) == 0 {
-		return fmt.Errorf("file_data decoded to zero bytes; supply non-empty base64 content")
+		return coded(ValidationCodeInvalid, "file_data decoded to zero bytes; supply non-empty base64 content")
 	}
 	if limit := maxUploadDataBytes(); len(decoded) > limit {
-		return fmt.Errorf("file_data is %d bytes after decoding, over the %d-byte limit; upload a smaller file or raise %s", len(decoded), limit, MaxUploadDataBytesEnv)
+		return coded(ValidationCodeTooLarge, "file_data is %d bytes after decoding, over the %d-byte limit; upload a smaller file or raise %s", len(decoded), limit, MaxUploadDataBytesEnv)
 	}
 
 	args.FileData = decoded
@@ -224,7 +224,7 @@ func (c *Client) uploadFromURL(ctx context.Context, args UploadFileArgs, token s
 // uploadFromBytes (via UploadFileArgs.FileData), which is what the `wiki` CLI
 // uses after reading the file on the user's behalf.
 func (c *Client) uploadFromFile(_ context.Context, _ UploadFileArgs, _ string) (UploadFileResult, error) {
-	return UploadFileResult{}, fmt.Errorf("failed to read file: local file upload not supported - use file_url or pass bytes via file_data instead")
+	return UploadFileResult{}, coded(ValidationCodeInvalid, "failed to read file: local file upload not supported - use file_url or pass bytes via file_data instead")
 }
 
 // uploadFromBytes uploads file content from an in-memory byte slice via
@@ -362,7 +362,7 @@ func applyUploadWarning(upload map[string]interface{}, result *UploadFileResult)
 // apiRequest helper. Bounded read to defend against runaway bodies.
 func (c *Client) parseJSONResponse(resp *http.Response, target interface{}) error {
 	if resp == nil || resp.Body == nil {
-		return fmt.Errorf("nil response body")
+		return coded(APICodeBadResponse, "nil response body")
 	}
 	// Cap the response body to a sane size. Upload responses are small (a few
 	// hundred bytes of metadata) — multi-megabyte responses signal a wrong-
@@ -373,10 +373,10 @@ func (c *Client) parseJSONResponse(resp *http.Response, target interface{}) erro
 		return fmt.Errorf("read upload response: %w", err)
 	}
 	if len(body) == 0 {
-		return fmt.Errorf("empty upload response (status %d)", resp.StatusCode)
+		return coded(APICodeBadResponse, "empty upload response (status %d)", resp.StatusCode)
 	}
 	if err := json.Unmarshal(body, target); err != nil {
-		return fmt.Errorf("decode upload response: %w (body: %.200q)", err, string(body))
+		return coded(APICodeBadResponse, "decode upload response: %w (body: %.200q)", err, string(body))
 	}
 	return nil
 }

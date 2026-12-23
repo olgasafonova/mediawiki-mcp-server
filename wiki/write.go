@@ -130,7 +130,7 @@ func (c *Client) performEdit(ctx context.Context, args EditPageArgs) (EditResult
 	}
 	edit, ok := resp["edit"].(map[string]interface{})
 	if !ok {
-		return EditResult{}, fmt.Errorf("unexpected API response: missing 'edit' object")
+		return EditResult{}, coded(APICodeBadResponse, "unexpected API response: missing 'edit' object")
 	}
 
 	if status := getString(edit["result"]); status != "Success" {

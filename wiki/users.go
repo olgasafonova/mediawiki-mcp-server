@@ -2,7 +2,6 @@ package wiki
 
 import (
 	"context"
-	"fmt"
 	"net/url"
 	"strconv"
 )
@@ -41,12 +40,12 @@ func (c *Client) ListUsers(ctx context.Context, args ListUsersArgs) (ListUsersRe
 
 	query, ok := resp["query"].(map[string]interface{})
 	if !ok {
-		return ListUsersResult{}, fmt.Errorf("unexpected response format: missing query")
+		return ListUsersResult{}, coded(APICodeBadResponse, "unexpected response format: missing query")
 	}
 
 	allusers, ok := query["allusers"].([]interface{})
 	if !ok {
-		return ListUsersResult{}, fmt.Errorf("unexpected response format: missing allusers")
+		return ListUsersResult{}, coded(APICodeBadResponse, "unexpected response format: missing allusers")
 	}
 
 	users := parseAllUsers(allusers)

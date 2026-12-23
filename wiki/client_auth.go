@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http/cookiejar"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
@@ -71,7 +72,7 @@ func (c *Client) login(ctx context.Context) error {
 	}
 
 	if !c.config.HasCredentials() {
-		return fmt.Errorf("no credentials configured. Set MEDIAWIKI_USERNAME and MEDIAWIKI_PASSWORD environment variables")
+		return coded(ConfigCodeMissing, "no credentials configured. Set MEDIAWIKI_USERNAME and MEDIAWIKI_PASSWORD environment variables")
 	}
 
 	// Check if we already have a valid session from cookies
@@ -161,15 +162,15 @@ func (c *Client) fetchLoginToken(ctx context.Context) (string, error) {
 	}
 	query, ok := resp["query"].(map[string]interface{})
 	if !ok {
-		return "", fmt.Errorf("unexpected response format")
+		return "", coded(APICodeBadResponse, "unexpected response format")
 	}
 	tokens, ok := query["tokens"].(map[string]interface{})
 	if !ok {
-		return "", fmt.Errorf("no tokens in response")
+		return "", coded(APICodeBadResponse, "no tokens in response")
 	}
 	loginToken, ok := tokens["logintoken"].(string)
 	if !ok {
-		return "", fmt.Errorf("no login token in response")
+		return "", coded(APICodeBadResponse, "no login token in response")
 	}
 	return loginToken, nil
 }
@@ -188,7 +189,7 @@ func (c *Client) performLoginRequest(ctx context.Context, loginToken string) (ma
 	}
 	login, ok := resp["login"].(map[string]interface{})
 	if !ok {
-		return nil, fmt.Errorf("unexpected login response")
+		return nil, coded(APICodeBadResponse, "unexpected login response")
 	}
 	return login, nil
 }
@@ -198,7 +199,7 @@ func (c *Client) performLoginRequest(ctx context.Context, loginToken string) (ma
 func (c *Client) checkLoginResult(login map[string]interface{}) error {
 	result, ok := login["result"].(string)
 	if !ok {
-		return fmt.Errorf("login result not a string")
+		return coded(APICodeBadResponse, "login result not a string")
 	}
 	if result == "Success" {
 		return nil
@@ -207,25 +208,33 @@ func (c *Client) checkLoginResult(login map[string]interface{}) error {
 	if reason := login["reason"]; reason != nil {
 		msg = fmt.Sprintf("login failed: %s - %v", result, reason)
 	}
-	if result == "Failed" || result == "WrongPass" || result == "WrongBotPass" {
+	if slices.Contains([]string{"Failed", "WrongPass", "WrongBotPass"}, result) {
 		if hint := botUsernameHint(c.config.Username); hint != "" {
 			msg = strings.TrimSuffix(msg, ".") + ". " + hint
 		}
 	}
-	return errors.New(msg)
+	return WithCode(AuthCodeInvalidCredentials, errors.New(msg))
 }
 
 // botUsernameHint returns advice when the username lacks a bot-name suffix:
 // "User@Bot", or "name@example.com#Bot" when usernames are email addresses.
 func botUsernameHint(username string) string {
-	if strings.Contains(username, "#") {
-		return ""
-	}
-	if at := strings.LastIndex(username, "@"); at > 0 && at < len(username)-1 && !strings.Contains(username[at+1:], ".") {
+	if strings.Contains(username, "#") || endsInBotName(username) {
 		return ""
 	}
 	return "Check that MEDIAWIKI_USERNAME is the full login name shown on Special:BotPasswords, " +
 		"including the bot name: WikiUser@BotName, or name@example.com#BotName when wiki usernames are email addresses"
+}
+
+// endsInBotName reports whether username is "User@Bot". What follows the "@" of
+// an email address has a dot in it, and is no bot name.
+func endsInBotName(username string) bool {
+	at := strings.LastIndex(username, "@")
+	if at <= 0 {
+		return false
+	}
+	bot := username[at+1:]
+	return bot != "" && !strings.Contains(bot, ".")
 }
 
 // isBotPasswordSessionConflict reports whether the login result's reason names a
@@ -271,15 +280,15 @@ func (c *Client) getCSRFToken(ctx context.Context) (string, error) {
 
 	query, ok := resp["query"].(map[string]interface{})
 	if !ok {
-		return "", fmt.Errorf("unexpected response format: missing query")
+		return "", coded(APICodeBadResponse, "unexpected response format: missing query")
 	}
 	tokens, ok := query["tokens"].(map[string]interface{})
 	if !ok {
-		return "", fmt.Errorf("unexpected response format: missing tokens")
+		return "", coded(APICodeBadResponse, "unexpected response format: missing tokens")
 	}
 	csrfToken, ok := tokens["csrftoken"].(string)
 	if !ok {
-		return "", fmt.Errorf("unexpected response format: missing csrftoken")
+		return "", coded(APICodeBadResponse, "unexpected response format: missing csrftoken")
 	}
 
 	c.mu.Lock()

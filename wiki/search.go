@@ -27,7 +27,7 @@ func stripHTMLTags(s string) string {
 // Search searches for pages matching the query
 func (c *Client) Search(ctx context.Context, args SearchArgs) (SearchResult, error) {
 	if args.Query == "" {
-		return SearchResult{}, fmt.Errorf("query is required")
+		return SearchResult{}, coded(ValidationCodeInvalid, "query is required")
 	}
 
 	// Ensure logged in for wikis requiring auth for read
@@ -42,7 +42,7 @@ func (c *Client) Search(ctx context.Context, args SearchArgs) (SearchResult, err
 
 	query := getMap(resp["query"])
 	if query == nil {
-		return SearchResult{}, fmt.Errorf("unexpected response format: missing query")
+		return SearchResult{}, coded(APICodeBadResponse, "unexpected response format: missing query")
 	}
 
 	searchInfo := getMap(query["searchinfo"])
@@ -117,11 +117,11 @@ func (c *Client) parseSearchHits(ctx context.Context, searchResults []any) []Sea
 func compileSearchRegex(query string, useRegex bool) (*regexp.Regexp, error) {
 	if useRegex {
 		if len(query) > 500 {
-			return nil, fmt.Errorf("regex pattern too long (max 500 characters)")
+			return nil, coded(ValidationCodeInvalid, "regex pattern too long (max 500 characters)")
 		}
 		re, err := regexp.Compile("(?i)" + query)
 		if err != nil {
-			return nil, fmt.Errorf("invalid regex: %w", err)
+			return nil, coded(ValidationCodeInvalid, "invalid regex: %w", err)
 		}
 		return re, nil
 	}
@@ -158,10 +158,10 @@ func collectLineMatches(re *regexp.Regexp, lines []string, lineNum, contextLines
 
 func (c *Client) SearchInPage(ctx context.Context, args SearchInPageArgs) (SearchInPageResult, error) {
 	if args.Title == "" {
-		return SearchInPageResult{}, fmt.Errorf("title is required")
+		return SearchInPageResult{}, coded(ValidationCodeInvalid, "title is required")
 	}
 	if args.Query == "" {
-		return SearchInPageResult{}, fmt.Errorf("query is required")
+		return SearchInPageResult{}, coded(ValidationCodeInvalid, "query is required")
 	}
 
 	re, err := compileSearchRegex(args.Query, args.UseRegex)
@@ -198,10 +198,10 @@ func (c *Client) SearchInPage(ctx context.Context, args SearchInPageArgs) (Searc
 // SearchInFile searches for text within a wiki file (PDF, text files, etc.)
 func (c *Client) SearchInFile(ctx context.Context, args SearchInFileArgs) (SearchInFileResult, error) {
 	if args.Filename == "" {
-		return SearchInFileResult{}, fmt.Errorf("filename is required")
+		return SearchInFileResult{}, coded(ValidationCodeInvalid, "filename is required")
 	}
 	if args.Query == "" {
-		return SearchInFileResult{}, fmt.Errorf("query is required")
+		return SearchInFileResult{}, coded(ValidationCodeInvalid, "query is required")
 	}
 
 	if err := c.EnsureLoggedIn(ctx); err != nil {

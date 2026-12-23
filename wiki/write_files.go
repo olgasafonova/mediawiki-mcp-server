@@ -123,19 +123,19 @@ func fileTypeFromMIME(mimeType string) string {
 // represents a missing file, or has no URL.
 func extractFileURLFromPageEntry(page map[string]interface{}, filename string) (fileURL, fileType string, err error) {
 	if _, missing := page["missing"]; missing {
-		return "", "", fmt.Errorf("file '%s' does not exist", filename)
+		return "", "", coded(NotFoundCodeFile, "file '%s' does not exist", filename)
 	}
 	imageinfo, ok := page["imageinfo"].([]interface{})
 	if !ok || len(imageinfo) == 0 {
-		return "", "", fmt.Errorf("no file info available for '%s'", filename)
+		return "", "", coded(NotFoundCodeFile, "no file info available for '%s'", filename)
 	}
 	info, ok := imageinfo[0].(map[string]interface{})
 	if !ok {
-		return "", "", fmt.Errorf("unexpected API response: invalid imageinfo format for '%s'", filename)
+		return "", "", coded(APICodeBadResponse, "unexpected API response: invalid imageinfo format for '%s'", filename)
 	}
 	fileURL = getString(info["url"])
 	if fileURL == "" {
-		return "", "", fmt.Errorf("no download URL for '%s'", filename)
+		return "", "", coded(NotFoundCodeFile, "no download URL for '%s'", filename)
 	}
 	return fileURL, fileTypeFromMIME(getString(info["mime"])), nil
 }
@@ -153,11 +153,11 @@ func (c *Client) getFileURL(ctx context.Context, filename string) (string, strin
 	}
 	query, ok := resp["query"].(map[string]interface{})
 	if !ok {
-		return "", "", fmt.Errorf("unexpected response format")
+		return "", "", coded(APICodeBadResponse, "unexpected response format")
 	}
 	pages, ok := query["pages"].(map[string]interface{})
 	if !ok {
-		return "", "", fmt.Errorf("no pages in response")
+		return "", "", coded(APICodeBadResponse, "no pages in response")
 	}
 
 	for _, pageData := range pages {
@@ -167,7 +167,7 @@ func (c *Client) getFileURL(ctx context.Context, filename string) (string, strin
 		}
 		return extractFileURLFromPageEntry(page, filename)
 	}
-	return "", "", fmt.Errorf("file '%s' not found", filename)
+	return "", "", coded(NotFoundCodeFile, "file '%s' not found", filename)
 }
 
 // downloadFile downloads a file from the given URL.
@@ -263,14 +263,14 @@ func (c *Client) isImgAuthForbidden(statusCode int, reqURL *url.URL) bool {
 // downloadStatusError maps a non-200 download response to an actionable error.
 func (c *Client) downloadStatusError(statusCode int, reqURL *url.URL) error {
 	if c.isImgAuthForbidden(statusCode, reqURL) {
-		return fmt.Errorf(
+		return coded(AuthCodePermissionDenied,
 			"download failed with status 403: %s is gated behind img_auth.php and refused the bot-password session. "+
 				"Bot-password logins authenticate against api.php but img_auth.php enforces user-level auth this flow does not establish. "+
 				"This is a wiki-side limitation, not a CLI bug. Workarounds: download the file manually from the wiki UI, "+
 				"or ask a wiki admin to grant additional rights to your bot password at Special:BotPasswords",
 			reqURL.Host)
 	}
-	return fmt.Errorf("download failed with status %d", statusCode)
+	return coded(downloadCode(statusCode), "download failed with status %d", statusCode)
 }
 
 // readLimitedBody reads the response body, enforcing the 50MB download cap.
@@ -284,7 +284,7 @@ func readLimitedBody(body io.Reader) ([]byte, error) {
 	}
 
 	if limitedReader.N <= 0 {
-		return nil, fmt.Errorf("file exceeds maximum size of 50MB")
+		return nil, coded(ValidationCodeTooLarge, "file exceeds maximum size of 50MB")
 	}
 
 	return data, nil

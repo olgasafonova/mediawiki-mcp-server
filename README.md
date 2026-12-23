@@ -147,6 +147,7 @@ To turn it on, add the variable to your MCP client's `env` block:
 What each tool call sends:
 
 - the tool name, how long the call took, and whether it succeeded or failed
+- if it failed, a code for what went wrong, always from a [fixed list](wiki/errors_code.go), such as `NOT_FOUND_PAGE`, `AUTH_PERMISSION_DENIED` or `NETWORK_TIMEOUT`
 - how many results a search or list tool found
 - the name and version of your MCP client (for example Claude Code) and of this server
 - a random install ID, made the first time analytics runs and saved in your user config folder as `mediawiki-mcp-server/install-id` (on macOS `~/Library/Application Support/mediawiki-mcp-server/install-id`). It tells installations apart without saying whose they are. Delete the file to get a new one.

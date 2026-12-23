@@ -11,7 +11,7 @@ import (
 // Handles title normalization automatically (case, underscores, whitespace)
 func (c *Client) GetPage(ctx context.Context, args GetPageArgs) (PageContent, error) {
 	if args.Title == "" {
-		return PageContent{}, fmt.Errorf("title is required")
+		return PageContent{}, coded(ValidationCodeInvalid, "title is required")
 	}
 
 	// Normalize the title to handle case variations
@@ -75,12 +75,12 @@ func (c *Client) getPageWikitext(ctx context.Context, title string) (PageContent
 	// Safely extract query object
 	query, ok := resp["query"].(map[string]interface{})
 	if !ok {
-		return PageContent{}, fmt.Errorf("unexpected API response: missing 'query' object. This may indicate authentication is required for reading pages")
+		return PageContent{}, coded(APICodeBadResponse, "unexpected API response: missing 'query' object. This may indicate authentication is required for reading pages")
 	}
 
 	pages, ok := query["pages"].(map[string]interface{})
 	if !ok {
-		return PageContent{}, fmt.Errorf("unexpected API response: missing 'pages' object")
+		return PageContent{}, coded(APICodeBadResponse, "unexpected API response: missing 'pages' object")
 	}
 
 	return firstWikitextPage(pages, title)
@@ -102,14 +102,14 @@ func firstWikitextPage(pages map[string]interface{}, title string) (PageContent,
 		}
 		return wikitextPage{page: page, title: title}.build(pageID)
 	}
-	return PageContent{}, fmt.Errorf("page '%s' not found in API response", title)
+	return PageContent{}, coded(NotFoundCodePage, "page '%s' not found in API response", title)
 }
 
 // build converts the wikitext page object into a PageContent, returning
 // descriptive errors for each response-shape failure.
 func (p wikitextPage) build(pageID string) (PageContent, error) {
 	if _, missing := p.page["missing"]; missing {
-		return PageContent{}, fmt.Errorf("page '%s' does not exist. Try using mediawiki_resolve_title to find the correct page name", p.title)
+		return PageContent{}, coded(NotFoundCodePage, "page '%s' does not exist. Try using mediawiki_resolve_title to find the correct page name", p.title)
 	}
 
 	content, rev, err := p.revision()
@@ -159,11 +159,11 @@ func wikitextRevisionMeta(rev map[string]interface{}) (int, string) {
 func (p wikitextPage) revision() (content string, rev map[string]interface{}, err error) {
 	revisions, ok := p.page["revisions"].([]interface{})
 	if !ok || len(revisions) == 0 {
-		return "", nil, fmt.Errorf("no revisions found for page '%s'. The page may be empty or protected", p.title)
+		return "", nil, coded(NotFoundCodePage, "no revisions found for page '%s'. The page may be empty or protected", p.title)
 	}
 	rev, ok = revisions[0].(map[string]interface{})
 	if !ok {
-		return "", nil, fmt.Errorf("invalid revision data for page '%s'", p.title)
+		return "", nil, coded(APICodeBadResponse, "invalid revision data for page '%s'", p.title)
 	}
 	main, err := p.mainSlot(rev)
 	if err != nil {
@@ -180,11 +180,11 @@ func (p wikitextPage) revision() (content string, rev map[string]interface{}, er
 func (p wikitextPage) mainSlot(rev map[string]interface{}) (map[string]interface{}, error) {
 	slots, ok := rev["slots"].(map[string]interface{})
 	if !ok {
-		return nil, fmt.Errorf("invalid slots data for page '%s'. This may be a MediaWiki version compatibility issue", p.title)
+		return nil, coded(APICodeBadResponse, "invalid slots data for page '%s'. This may be a MediaWiki version compatibility issue", p.title)
 	}
 	main, ok := slots["main"].(map[string]interface{})
 	if !ok {
-		return nil, fmt.Errorf("invalid main slot data for page '%s'", p.title)
+		return nil, coded(APICodeBadResponse, "invalid main slot data for page '%s'", p.title)
 	}
 	return main, nil
 }
@@ -198,7 +198,7 @@ func (p wikitextPage) mainSlotContent(main map[string]interface{}) (string, erro
 	if content, ok := main["content"].(string); ok {
 		return content, nil
 	}
-	return "", fmt.Errorf("page '%s' has no content or content is not text", p.title)
+	return "", coded(NotFoundCodePage, "page '%s' has no content or content is not text", p.title)
 }
 
 func (c *Client) getPageHTML(ctx context.Context, title string) (PageContent, error) {
@@ -243,15 +243,15 @@ func (c *Client) getPageHTML(ctx context.Context, title string) (PageContent, er
 func htmlParseContent(resp map[string]interface{}, title string) (map[string]interface{}, string, error) {
 	parse, ok := resp["parse"].(map[string]interface{})
 	if !ok {
-		return nil, "", fmt.Errorf("unexpected API response: missing 'parse' object. Page '%s' may not exist or authentication is required", title)
+		return nil, "", coded(APICodeBadResponse, "unexpected API response: missing 'parse' object. Page '%s' may not exist or authentication is required", title)
 	}
 	text, ok := parse["text"].(map[string]interface{})
 	if !ok {
-		return nil, "", fmt.Errorf("unexpected API response: missing 'text' object for page '%s'", title)
+		return nil, "", coded(APICodeBadResponse, "unexpected API response: missing 'text' object for page '%s'", title)
 	}
 	content, ok := text["*"].(string)
 	if !ok {
-		return nil, "", fmt.Errorf("page '%s' has no HTML content", title)
+		return nil, "", coded(NotFoundCodePage, "page '%s' has no HTML content", title)
 	}
 	// Sanitize HTML to prevent XSS
 	return parse, sanitizeHTML(content), nil
@@ -277,7 +277,7 @@ func intField(m map[string]interface{}, key string) int {
 // Parse parses wikitext and returns HTML
 func (c *Client) Parse(ctx context.Context, args ParseArgs) (ParseResult, error) {
 	if args.Wikitext == "" {
-		return ParseResult{}, fmt.Errorf("wikitext is required")
+		return ParseResult{}, coded(ValidationCodeInvalid, "wikitext is required")
 	}
 
 	// Ensure logged in for wikis requiring auth for read
@@ -324,11 +324,11 @@ func (c *Client) Parse(ctx context.Context, args ParseArgs) (ParseResult, error)
 func parsedWikitextHTML(resp map[string]interface{}) (map[string]interface{}, string, error) {
 	parse, ok := resp["parse"].(map[string]interface{})
 	if !ok {
-		return nil, "", fmt.Errorf("unexpected API response: missing 'parse' object")
+		return nil, "", coded(APICodeBadResponse, "unexpected API response: missing 'parse' object")
 	}
 	text, ok := parse["text"].(map[string]interface{})
 	if !ok {
-		return nil, "", fmt.Errorf("unexpected API response: missing 'text' object")
+		return nil, "", coded(APICodeBadResponse, "unexpected API response: missing 'text' object")
 	}
 	// Sanitize HTML to prevent XSS
 	return parse, sanitizeHTML(getString(text["*"])), nil
@@ -354,7 +354,7 @@ func extractStarValues(raw interface{}) []string {
 // This is much lighter than GetPage for large pages when you only need an overview.
 func (c *Client) GetPageSummary(ctx context.Context, args GetPageSummaryArgs) (PageSummaryResult, error) {
 	if args.Title == "" {
-		return PageSummaryResult{}, fmt.Errorf("title is required")
+		return PageSummaryResult{}, coded(ValidationCodeInvalid, "title is required")
 	}
 
 	if err := c.EnsureLoggedIn(ctx); err != nil {

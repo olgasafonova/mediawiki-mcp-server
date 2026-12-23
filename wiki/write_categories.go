@@ -70,10 +70,10 @@ func buildCategoryEditSummary(added, removed []string) string {
 // validateManageCategoriesArgs checks the required inputs for ManageCategories.
 func validateManageCategoriesArgs(args ManageCategoriesArgs) error {
 	if args.Title == "" {
-		return fmt.Errorf("title is required")
+		return coded(ValidationCodeInvalid, "title is required")
 	}
 	if len(args.Add) == 0 && len(args.Remove) == 0 {
-		return fmt.Errorf("at least one category to add or remove is required")
+		return coded(ValidationCodeInvalid, "at least one category to add or remove is required")
 	}
 	return nil
 }

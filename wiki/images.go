@@ -2,7 +2,6 @@ package wiki
 
 import (
 	"context"
-	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
@@ -11,7 +10,7 @@ import (
 // GetImages retrieves images/files used on a page
 func (c *Client) GetImages(ctx context.Context, args GetImagesArgs) (GetImagesResult, error) {
 	if args.Title == "" {
-		return GetImagesResult{}, fmt.Errorf("title is required")
+		return GetImagesResult{}, coded(ValidationCodeInvalid, "title is required")
 	}
 
 	if err := c.EnsureLoggedIn(ctx); err != nil {

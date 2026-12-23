@@ -17,7 +17,7 @@ func validateTranslationPattern(pattern string) (string, error) {
 		pattern = "subpage"
 	}
 	if _, ok := validTranslationPatterns[pattern]; !ok {
-		return "", fmt.Errorf("invalid pattern: %s (use 'subpage', 'suffix', or 'prefix')", pattern)
+		return "", coded(ValidationCodeInvalid, "invalid pattern: %s (use 'subpage', 'suffix', or 'prefix')", pattern)
 	}
 	return pattern, nil
 }
@@ -73,7 +73,7 @@ func (c *Client) CheckTranslations(ctx context.Context, args CheckTranslationsAr
 	}
 
 	if len(args.Languages) == 0 {
-		return CheckTranslationsResult{}, fmt.Errorf("at least one language is required")
+		return CheckTranslationsResult{}, coded(ValidationCodeInvalid, "at least one language is required")
 	}
 
 	pattern, err := validateTranslationPattern(args.Pattern)
