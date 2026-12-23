@@ -224,15 +224,15 @@ func (c *Client) queryLonelyPages(ctx context.Context, limit int) ([]interface{}
 	}
 	query, ok := resp["query"].(map[string]interface{})
 	if !ok {
-		return nil, fmt.Errorf("unexpected response format")
+		return nil, coded(APICodeBadResponse, "unexpected response format")
 	}
 	querypage, ok := query["querypage"].(map[string]interface{})
 	if !ok {
-		return nil, fmt.Errorf("querypage not found in response")
+		return nil, coded(APICodeBadResponse, "querypage not found in response")
 	}
 	results, ok := querypage["results"].([]interface{})
 	if !ok {
-		return nil, fmt.Errorf("results not found in querypage")
+		return nil, coded(APICodeBadResponse, "results not found in querypage")
 	}
 	return results, nil
 }

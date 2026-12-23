@@ -325,7 +325,7 @@ func (h *HandlerRegistry) recoverPanic(toolName string, errPtr *error) {
 		"panic", rec,
 		"stack", string(debug.Stack()))
 	if errPtr != nil {
-		*errPtr = fmt.Errorf("%s: internal error (correlation_id=%s)", toolName, corrID)
+		*errPtr = wiki.WithCode(wiki.CodeInternal, fmt.Errorf("%s: internal error (correlation_id=%s)", toolName, corrID))
 	}
 }
 

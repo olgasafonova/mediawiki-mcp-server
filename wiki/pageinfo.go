@@ -55,7 +55,7 @@ func (c *Client) ListPages(ctx context.Context, args ListPagesArgs) (ListPagesRe
 
 	query := getMap(resp["query"])
 	if query == nil {
-		return ListPagesResult{}, fmt.Errorf("unexpected response format: missing query")
+		return ListPagesResult{}, coded(APICodeBadResponse, "unexpected response format: missing query")
 	}
 
 	pages := parsePageSummaries(getSlice(query["allpages"]))
@@ -134,7 +134,7 @@ func applyContinuation(resp map[string]interface{}, result *ListPagesResult) {
 // Handles title normalization automatically
 func (c *Client) GetPageInfo(ctx context.Context, args PageInfoArgs) (PageInfo, error) {
 	if args.Title == "" {
-		return PageInfo{}, fmt.Errorf("title is required")
+		return PageInfo{}, coded(ValidationCodeInvalid, "title is required")
 	}
 
 	// Normalize the title for consistent lookups
@@ -166,7 +166,7 @@ func (c *Client) GetPageInfo(ctx context.Context, args PageInfoArgs) (PageInfo, 
 
 	info, found := firstPageInfo(pages, args.Title)
 	if !found {
-		return PageInfo{}, fmt.Errorf("page '%s' not found", normalizedTitle)
+		return PageInfo{}, coded(NotFoundCodePage, "page '%s' not found", normalizedTitle)
 	}
 	if info.Exists {
 		c.setCache(cacheKey, info, "page_info")
@@ -242,7 +242,7 @@ func (c *Client) GetWikiInfo(ctx context.Context, args WikiInfoArgs) (WikiInfo, 
 
 	query, ok := resp["query"].(map[string]interface{})
 	if !ok {
-		return WikiInfo{}, fmt.Errorf("unexpected API response: missing 'query' object")
+		return WikiInfo{}, coded(APICodeBadResponse, "unexpected API response: missing 'query' object")
 	}
 
 	info, err := parseWikiInfo(query)
@@ -260,7 +260,7 @@ func (c *Client) GetWikiInfo(ctx context.Context, args WikiInfoArgs) (WikiInfo, 
 func parseWikiInfo(query map[string]interface{}) (WikiInfo, error) {
 	general, ok := query["general"].(map[string]interface{})
 	if !ok {
-		return WikiInfo{}, fmt.Errorf("unexpected API response: missing 'general' object")
+		return WikiInfo{}, coded(APICodeBadResponse, "unexpected API response: missing 'general' object")
 	}
 
 	info := WikiInfo{
@@ -299,7 +299,7 @@ func parseWikiStats(v interface{}) *WikiStats {
 // ResolveTitle tries to find the correct page title with fuzzy matching
 func (c *Client) ResolveTitle(ctx context.Context, args ResolveTitleArgs) (ResolveTitleResult, error) {
 	if args.Title == "" {
-		return ResolveTitleResult{}, fmt.Errorf("title is required")
+		return ResolveTitleResult{}, coded(ValidationCodeInvalid, "title is required")
 	}
 
 	maxResults := args.MaxResults

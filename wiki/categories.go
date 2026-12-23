@@ -2,7 +2,6 @@ package wiki
 
 import (
 	"context"
-	"fmt"
 	"net/url"
 	"strconv"
 )
@@ -45,7 +44,7 @@ func listCategoriesParams(args ListCategoriesArgs) url.Values {
 func parseCategoryList(resp map[string]interface{}) ([]CategoryInfo, error) {
 	query := getMap(resp["query"])
 	if query == nil {
-		return nil, fmt.Errorf("unexpected response format: missing query")
+		return nil, coded(APICodeBadResponse, "unexpected response format: missing query")
 	}
 
 	allcats := getSlice(query["allcategories"])
@@ -66,7 +65,7 @@ func parseCategoryList(resp map[string]interface{}) ([]CategoryInfo, error) {
 // GetCategoryMembers gets pages in a category
 func (c *Client) GetCategoryMembers(ctx context.Context, args CategoryMembersArgs) (CategoryMembersResult, error) {
 	if args.Category == "" {
-		return CategoryMembersResult{}, fmt.Errorf("category is required")
+		return CategoryMembersResult{}, coded(ValidationCodeInvalid, "category is required")
 	}
 
 	// Ensure logged in for wikis requiring auth for read
@@ -123,7 +122,7 @@ func categoryQueryParams(list, limitKey string, limit int, optional map[string]s
 func parseCategoryMembers(resp map[string]interface{}) ([]PageSummary, error) {
 	query := getMap(resp["query"])
 	if query == nil {
-		return nil, fmt.Errorf("unexpected response format: missing query")
+		return nil, coded(APICodeBadResponse, "unexpected response format: missing query")
 	}
 
 	members := getSlice(query["categorymembers"])

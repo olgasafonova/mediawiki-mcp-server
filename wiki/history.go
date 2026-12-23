@@ -2,7 +2,6 @@ package wiki
 
 import (
 	"context"
-	"fmt"
 	"net/url"
 	"sort"
 	"strconv"
@@ -47,11 +46,11 @@ func (c *Client) GetRecentChanges(ctx context.Context, args RecentChangesArgs) (
 func recentChangesList(resp map[string]interface{}) ([]interface{}, error) {
 	query := getMap(resp["query"])
 	if query == nil {
-		return nil, fmt.Errorf("unexpected API response: missing 'query' object")
+		return nil, coded(APICodeBadResponse, "unexpected API response: missing 'query' object")
 	}
 	rcList, ok := query["recentchanges"].([]interface{})
 	if !ok {
-		return nil, fmt.Errorf("unexpected API response: missing 'recentchanges' list")
+		return nil, coded(APICodeBadResponse, "unexpected API response: missing 'recentchanges' list")
 	}
 	return rcList, nil
 }
@@ -127,7 +126,7 @@ func parseRecentChanges(rcList []interface{}) []RecentChange {
 // GetRevisions retrieves the revision history of a page
 func (c *Client) GetRevisions(ctx context.Context, args GetRevisionsArgs) (GetRevisionsResult, error) {
 	if args.Title == "" {
-		return GetRevisionsResult{}, fmt.Errorf("title is required")
+		return GetRevisionsResult{}, coded(ValidationCodeInvalid, "title is required")
 	}
 
 	if err := c.EnsureLoggedIn(ctx); err != nil {
@@ -141,12 +140,12 @@ func (c *Client) GetRevisions(ctx context.Context, args GetRevisionsArgs) (GetRe
 
 	query, ok := resp["query"].(map[string]interface{})
 	if !ok {
-		return GetRevisionsResult{}, fmt.Errorf("unexpected response format")
+		return GetRevisionsResult{}, coded(APICodeBadResponse, "unexpected response format")
 	}
 
 	pages, ok := query["pages"].(map[string]interface{})
 	if !ok {
-		return GetRevisionsResult{}, fmt.Errorf("pages not found in response")
+		return GetRevisionsResult{}, coded(APICodeBadResponse, "pages not found in response")
 	}
 
 	result := GetRevisionsResult{
@@ -186,7 +185,7 @@ func populateRevisions(pages map[string]interface{}, title string, result *GetRe
 	for pageIDStr, pageData := range pages {
 		pageID, _ := strconv.Atoi(pageIDStr)
 		if pageID < 0 {
-			return false, fmt.Errorf("page '%s' not found", title)
+			return false, coded(NotFoundCodePage, "page '%s' not found", title)
 		}
 		page, ok := pageData.(map[string]interface{})
 		if !ok {
@@ -280,7 +279,7 @@ func (c *Client) CompareRevisions(ctx context.Context, args CompareRevisionsArgs
 
 	compare, ok := resp["compare"].(map[string]interface{})
 	if !ok {
-		return CompareRevisionsResult{}, fmt.Errorf("compare not found in response")
+		return CompareRevisionsResult{}, coded(APICodeBadResponse, "compare not found in response")
 	}
 
 	result := CompareRevisionsResult{
@@ -306,10 +305,10 @@ func (c *Client) CompareRevisions(ctx context.Context, args CompareRevisionsArgs
 // validateCompareArgs ensures each side has either a revision ID or a title.
 func validateCompareArgs(args CompareRevisionsArgs) error {
 	if args.FromRev == 0 && args.FromTitle == "" {
-		return fmt.Errorf("either from_rev or from_title is required")
+		return coded(ValidationCodeInvalid, "either from_rev or from_title is required")
 	}
 	if args.ToRev == 0 && args.ToTitle == "" {
-		return fmt.Errorf("either to_rev or to_title is required")
+		return coded(ValidationCodeInvalid, "either to_rev or to_title is required")
 	}
 	return nil
 }
@@ -335,7 +334,7 @@ func buildCompareParams(args CompareRevisionsArgs) url.Values {
 // GetUserContributions returns the contributions (edits) made by a user
 func (c *Client) GetUserContributions(ctx context.Context, args GetUserContributionsArgs) (GetUserContributionsResult, error) {
 	if args.User == "" {
-		return GetUserContributionsResult{}, fmt.Errorf("user is required")
+		return GetUserContributionsResult{}, coded(ValidationCodeInvalid, "user is required")
 	}
 
 	if err := c.EnsureLoggedIn(ctx); err != nil {
@@ -349,7 +348,7 @@ func (c *Client) GetUserContributions(ctx context.Context, args GetUserContribut
 
 	query, ok := resp["query"].(map[string]interface{})
 	if !ok {
-		return GetUserContributionsResult{}, fmt.Errorf("unexpected response format")
+		return GetUserContributionsResult{}, coded(APICodeBadResponse, "unexpected response format")
 	}
 
 	contribs, ok := query["usercontribs"].([]interface{})

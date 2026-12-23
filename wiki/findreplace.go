@@ -15,11 +15,11 @@ func compileFindReplaceRegex(find string, useRegex bool) (*regexp.Regexp, error)
 		return regexp.MustCompile(regexp.QuoteMeta(find)), nil
 	}
 	if len(find) > 500 {
-		return nil, fmt.Errorf("regex pattern too long (max 500 characters)")
+		return nil, coded(ValidationCodeInvalid, "regex pattern too long (max 500 characters)")
 	}
 	re, err := regexp.Compile(find)
 	if err != nil {
-		return nil, fmt.Errorf("invalid regex pattern: %w", err)
+		return nil, coded(ValidationCodeInvalid, "invalid regex pattern: %w", err)
 	}
 	return re, nil
 }
@@ -143,10 +143,10 @@ func (c *Client) saveFindReplaceEdit(ctx context.Context, in findReplaceSaveInpu
 
 func (c *Client) FindReplace(ctx context.Context, args FindReplaceArgs) (FindReplaceResult, error) {
 	if args.Title == "" {
-		return FindReplaceResult{}, fmt.Errorf("title is required")
+		return FindReplaceResult{}, coded(ValidationCodeInvalid, "title is required")
 	}
 	if args.Find == "" {
-		return FindReplaceResult{}, fmt.Errorf("find text is required")
+		return FindReplaceResult{}, coded(ValidationCodeInvalid, "find text is required")
 	}
 
 	re, err := compileFindReplaceRegex(args.Find, args.UseRegex)
@@ -189,13 +189,13 @@ func (c *Client) FindReplace(ctx context.Context, args FindReplaceArgs) (FindRep
 // ApplyFormatting applies formatting to text in a wiki page
 func (c *Client) ApplyFormatting(ctx context.Context, args ApplyFormattingArgs) (ApplyFormattingResult, error) {
 	if args.Title == "" {
-		return ApplyFormattingResult{}, fmt.Errorf("title is required")
+		return ApplyFormattingResult{}, coded(ValidationCodeInvalid, "title is required")
 	}
 	if args.Text == "" {
-		return ApplyFormattingResult{}, fmt.Errorf("text is required")
+		return ApplyFormattingResult{}, coded(ValidationCodeInvalid, "text is required")
 	}
 	if args.Format == "" {
-		return ApplyFormattingResult{}, fmt.Errorf("format is required")
+		return ApplyFormattingResult{}, coded(ValidationCodeInvalid, "format is required")
 	}
 
 	// Map format to wikitext markup
@@ -211,7 +211,7 @@ func (c *Client) ApplyFormatting(ctx context.Context, args ApplyFormattingArgs) 
 
 	markup, ok := formatMap[strings.ToLower(args.Format)]
 	if !ok {
-		return ApplyFormattingResult{}, fmt.Errorf("unknown format: %s (use: strikethrough, bold, italic, underline, code, nowiki)", args.Format)
+		return ApplyFormattingResult{}, coded(ValidationCodeInvalid, "unknown format: %s (use: strikethrough, bold, italic, underline, code, nowiki)", args.Format)
 	}
 
 	// Use FindReplace to apply formatting
@@ -286,7 +286,7 @@ func (c *Client) processBulkReplacePage(ctx context.Context, title string, args 
 
 func (c *Client) BulkReplace(ctx context.Context, args BulkReplaceArgs) (BulkReplaceResult, error) {
 	if args.Find == "" {
-		return BulkReplaceResult{}, fmt.Errorf("find text is required")
+		return BulkReplaceResult{}, coded(ValidationCodeInvalid, "find text is required")
 	}
 
 	limit := normalizeLimit(args.Limit, 10, 50)

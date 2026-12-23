@@ -2,7 +2,6 @@ package wiki
 
 import (
 	"context"
-	"fmt"
 	"net/url"
 	"strconv"
 	"sync"
@@ -49,7 +48,7 @@ func extractExternalLinksFromPage(page map[string]interface{}) (string, []Extern
 
 func (c *Client) GetExternalLinks(ctx context.Context, args GetExternalLinksArgs) (ExternalLinksResult, error) {
 	if args.Title == "" {
-		return ExternalLinksResult{}, fmt.Errorf("title is required")
+		return ExternalLinksResult{}, coded(ValidationCodeInvalid, "title is required")
 	}
 	if err := c.EnsureLoggedIn(ctx); err != nil {
 		return ExternalLinksResult{}, err
@@ -67,11 +66,11 @@ func (c *Client) GetExternalLinks(ctx context.Context, args GetExternalLinksArgs
 	}
 	query, ok := resp["query"].(map[string]interface{})
 	if !ok {
-		return ExternalLinksResult{}, fmt.Errorf("unexpected response format")
+		return ExternalLinksResult{}, coded(APICodeBadResponse, "unexpected response format")
 	}
 	pages, ok := query["pages"].(map[string]interface{})
 	if !ok {
-		return ExternalLinksResult{}, fmt.Errorf("no pages in response")
+		return ExternalLinksResult{}, coded(APICodeBadResponse, "no pages in response")
 	}
 	return firstExternalLinksResult(pages, args.Title)
 }
@@ -85,7 +84,7 @@ func firstExternalLinksResult(pages map[string]interface{}, requestedTitle strin
 			continue
 		}
 		if _, missing := page["missing"]; missing {
-			return ExternalLinksResult{}, fmt.Errorf("page '%s' does not exist", requestedTitle)
+			return ExternalLinksResult{}, coded(NotFoundCodePage, "page '%s' does not exist", requestedTitle)
 		}
 		title, links := extractExternalLinksFromPage(page)
 		return ExternalLinksResult{Title: title, Links: links, Count: len(links)}, nil
@@ -110,7 +109,7 @@ type extLinksPageResult struct {
 // Uses a worker pool pattern to limit concurrent API requests
 func (c *Client) GetExternalLinksBatch(ctx context.Context, args GetExternalLinksBatchArgs) (ExternalLinksBatchResult, error) {
 	if len(args.Titles) == 0 {
-		return ExternalLinksBatchResult{}, fmt.Errorf("at least one title is required")
+		return ExternalLinksBatchResult{}, coded(ValidationCodeInvalid, "at least one title is required")
 	}
 
 	// Limit batch size to prevent overwhelming the API
@@ -229,7 +228,7 @@ func backlinkInfoFromEntry(entry interface{}) (BacklinkInfo, bool) {
 
 func (c *Client) GetBacklinks(ctx context.Context, args GetBacklinksArgs) (GetBacklinksResult, error) {
 	if args.Title == "" {
-		return GetBacklinksResult{}, fmt.Errorf("title is required")
+		return GetBacklinksResult{}, coded(ValidationCodeInvalid, "title is required")
 	}
 	if err := c.EnsureLoggedIn(ctx); err != nil {
 		return GetBacklinksResult{}, err
@@ -243,7 +242,7 @@ func (c *Client) GetBacklinks(ctx context.Context, args GetBacklinksArgs) (GetBa
 
 	query, ok := resp["query"].(map[string]interface{})
 	if !ok {
-		return GetBacklinksResult{}, fmt.Errorf("unexpected response format")
+		return GetBacklinksResult{}, coded(APICodeBadResponse, "unexpected response format")
 	}
 	backlinks, ok := query["backlinks"].([]interface{})
 	if !ok {

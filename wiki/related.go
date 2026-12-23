@@ -2,7 +2,6 @@ package wiki
 
 import (
 	"context"
-	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
@@ -145,7 +144,7 @@ func (c *Client) collectRelated(ctx context.Context, method, normalizedTitle str
 // GetRelated finds pages related to the given page
 func (c *Client) GetRelated(ctx context.Context, args GetRelatedArgs) (GetRelatedResult, error) {
 	if args.Title == "" {
-		return GetRelatedResult{}, fmt.Errorf("title is required")
+		return GetRelatedResult{}, coded(ValidationCodeInvalid, "title is required")
 	}
 	if err := c.EnsureLoggedIn(ctx); err != nil {
 		return GetRelatedResult{}, err
@@ -181,11 +180,11 @@ func (c *Client) queryPages(ctx context.Context, params url.Values) (map[string]
 	}
 	query := getMap(resp["query"])
 	if query == nil {
-		return nil, fmt.Errorf("unexpected API response: missing 'query' object")
+		return nil, coded(APICodeBadResponse, "unexpected API response: missing 'query' object")
 	}
 	pages := getMap(query["pages"])
 	if pages == nil {
-		return nil, fmt.Errorf("unexpected API response: missing 'pages' object")
+		return nil, coded(APICodeBadResponse, "unexpected API response: missing 'pages' object")
 	}
 	return pages, nil
 }

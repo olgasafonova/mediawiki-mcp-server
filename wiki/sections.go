@@ -11,7 +11,7 @@ import (
 // GetSections retrieves section structure and optionally section content from a page
 func (c *Client) GetSections(ctx context.Context, args GetSectionsArgs) (GetSectionsResult, error) {
 	if args.Title == "" {
-		return GetSectionsResult{}, fmt.Errorf("title is required")
+		return GetSectionsResult{}, coded(ValidationCodeInvalid, "title is required")
 	}
 
 	if err := c.EnsureLoggedIn(ctx); err != nil {
@@ -79,7 +79,7 @@ func (c *Client) requestParseObject(ctx context.Context, params url.Values) (map
 
 	parse, ok := resp["parse"].(map[string]interface{})
 	if !ok {
-		return nil, fmt.Errorf("unexpected API response: missing 'parse' object")
+		return nil, coded(APICodeBadResponse, "unexpected API response: missing 'parse' object")
 	}
 	return parse, nil
 }

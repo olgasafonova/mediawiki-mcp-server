@@ -153,7 +153,7 @@ func (sp scoredCandidate) recommendation(simCtx similarityContext) string {
 
 func (c *Client) FindSimilarPages(ctx context.Context, args FindSimilarPagesArgs) (FindSimilarPagesResult, error) {
 	if args.Page == "" {
-		return FindSimilarPagesResult{}, fmt.Errorf("page is required")
+		return FindSimilarPagesResult{}, coded(ValidationCodeInvalid, "page is required")
 	}
 	if err := c.EnsureLoggedIn(ctx); err != nil {
 		return FindSimilarPagesResult{}, err

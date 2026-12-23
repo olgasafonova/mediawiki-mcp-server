@@ -27,7 +27,7 @@ func (c *Client) collectPagesFromArgs(ctx context.Context, sel pageSelection) ([
 	if sel.Category != "" {
 		return c.categoryPageTitles(ctx, sel.Category, sel.Limit)
 	}
-	return nil, fmt.Errorf("either '%s' or 'category' must be specified", sel.FieldName)
+	return nil, coded(ValidationCodeInvalid, "either '%s' or 'category' must be specified", sel.FieldName)
 }
 
 // capPageList truncates the page list to at most limit entries.

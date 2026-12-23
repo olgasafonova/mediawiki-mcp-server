@@ -56,7 +56,7 @@ func (c *Client) handleNonOKResponse(ctx context.Context, resp *http.Response, b
 	// authenticated request. Refuse to retry or follow.
 	if isRedirectStatus(status) {
 		location := resp.Header.Get("Location")
-		return false, fmt.Errorf("wiki returned redirect %d (refused; API client does not follow redirects): Location=%q", status, location)
+		return false, coded(APICodeUnknown, "wiki returned redirect %d (refused; API client does not follow redirects): Location=%q", status, location)
 	}
 	// Don't retry client errors (4xx) except rate limiting (429)
 	if isTerminalClientError(status) {
@@ -124,7 +124,7 @@ func readBoundedBody(resp *http.Response) ([]byte, error) {
 		return nil, fmt.Errorf("failed to read response: %w", err)
 	}
 	if len(body) > maxResponseBytes {
-		return nil, fmt.Errorf("response exceeds maximum size of %d bytes", maxResponseBytes)
+		return nil, coded(APICodeBadResponse, "response exceeds maximum size of %d bytes", maxResponseBytes)
 	}
 	return body, nil
 }
@@ -178,7 +178,7 @@ func (c *Client) apiRequestWithMethod(ctx context.Context, method string, params
 // rate-limit release function, which the caller must defer.
 func (c *Client) preflightAPIRequest(ctx context.Context) (release func(), err error) {
 	if !c.config.IsConfigured() {
-		return nil, fmt.Errorf("MEDIAWIKI_URL is not configured. Set the MEDIAWIKI_URL environment variable to your wiki's API endpoint (e.g. https://wiki.example.com/api.php)")
+		return nil, coded(ConfigCodeMissing, "MEDIAWIKI_URL is not configured. Set the MEDIAWIKI_URL environment variable to your wiki's API endpoint (e.g. https://wiki.example.com/api.php)")
 	}
 
 	// Check circuit breaker before proceeding
@@ -308,7 +308,7 @@ func (c *Client) doAPIAttempt(ctx context.Context, call apiCall, attempt int) (m
 func (c *Client) decodeAPIResult(body []byte, action string, start time.Time) (map[string]interface{}, error) {
 	var result map[string]interface{}
 	if err := json.Unmarshal(body, &result); err != nil {
-		return nil, fmt.Errorf("failed to parse response: %w", err)
+		return nil, coded(APICodeBadResponse, "failed to parse response: %w", err)
 	}
 
 	duration := time.Since(start).Seconds()
@@ -319,7 +319,7 @@ func (c *Client) decodeAPIResult(body []byte, action string, start time.Time) (m
 		metrics.RecordAPICall(action, duration, false, code)
 		// API errors don't indicate connectivity issues, so record success for circuit breaker
 		c.circuitBreaker.RecordSuccess()
-		return nil, fmt.Errorf("API error [%s]: %s", code, info)
+		return nil, coded(apiRefusalCode(code), "API error [%s]: %s", code, info)
 	}
 
 	metrics.RecordAPICall(action, duration, true, "")

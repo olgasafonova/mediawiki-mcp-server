@@ -78,7 +78,7 @@ func buildPageContentResult(page map[string]interface{}, format string) (PageCon
 // MaxBatchSize, returning a descriptive error when empty.
 func capBatchTitles(titles []string) ([]string, error) {
 	if len(titles) == 0 {
-		return nil, fmt.Errorf("at least one title is required")
+		return nil, coded(ValidationCodeInvalid, "at least one title is required")
 	}
 	if len(titles) > MaxBatchSize {
 		return titles[:MaxBatchSize], nil
@@ -100,11 +100,11 @@ func normalizeTitles(titles []string) []string {
 func extractQueryPages(resp map[string]interface{}, label string) (query, pages map[string]interface{}, err error) {
 	query = getMap(resp["query"])
 	if query == nil {
-		return nil, nil, fmt.Errorf("%s: missing query", label)
+		return nil, nil, coded(APICodeBadResponse, "%s: missing query", label)
 	}
 	pages = getMap(query["pages"])
 	if pages == nil {
-		return nil, nil, fmt.Errorf("%s: missing pages", label)
+		return nil, nil, coded(APICodeBadResponse, "%s: missing pages", label)
 	}
 	return query, pages, nil
 }
@@ -300,7 +300,7 @@ func extractProtectionEntries(raw interface{}) []string {
 // This eliminates the most common two-call pattern: search then get_page.
 func (c *Client) SearchAndRead(ctx context.Context, args SearchAndReadArgs) (SearchAndReadResult, error) {
 	if args.Query == "" {
-		return SearchAndReadResult{}, fmt.Errorf("query is required")
+		return SearchAndReadResult{}, coded(ValidationCodeInvalid, "query is required")
 	}
 
 	readCount := clampReadCount(args.ReadCount)

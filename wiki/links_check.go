@@ -95,7 +95,7 @@ func resolveLinkCheckTimeout(requested int) time.Duration {
 
 func (c *Client) CheckLinks(ctx context.Context, args CheckLinksArgs) (CheckLinksResult, error) {
 	if len(args.URLs) == 0 {
-		return CheckLinksResult{}, fmt.Errorf("at least one URL is required")
+		return CheckLinksResult{}, coded(ValidationCodeInvalid, "at least one URL is required")
 	}
 
 	const maxURLs = 20

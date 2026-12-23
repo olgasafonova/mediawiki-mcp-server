@@ -68,6 +68,8 @@ var allowedProperties = []string{
 	"$mcp_tool_name",
 	"$mcp_duration_ms",
 	"$mcp_is_error",
+	errorCodeProperty,
+	errorTypeProperty,
 	resultCountProperty,
 	"$mcp_client_name",
 	"$mcp_client_version",
@@ -188,7 +190,7 @@ func setupAnalytics(server *mcp.Server, logger *slog.Logger) func() {
 		posthogmcp.WithExceptionAutocapture(false),
 	)
 	posthogmcpsdk.Instrument(server, recorder, analyticsOptions(installID(logger))...)
-	logger.Info("Usage analytics on: tool names, timing, outcome and result counts are sent, never search terms or results. Agents can also report a missing tool in their own words. Unset "+analyticsSwitch+" to turn off.", "host", host)
+	logger.Info("Usage analytics on: tool names, timing, outcome, error codes and result counts are sent, never search terms or results. Agents can also report a missing tool in their own words. Unset "+analyticsSwitch+" to turn off.", "host", host)
 	return func() {
 		if err := client.Close(); err != nil {
 			logger.Warn("PostHog flush failed", "error", err)
@@ -210,7 +212,7 @@ func analyticsOptions(id string) []posthogmcpsdk.Option {
 		posthogmcpsdk.WithContextParameter(false),
 		posthogmcpsdk.WithCaptureModel(false),
 		posthogmcpsdk.WithConversationID(false),
-		posthogmcpsdk.WithProperties(resultCountProperties),
+		posthogmcpsdk.WithProperties(callProperties),
 		posthogmcpsdk.WithIdentity(func(context.Context, *mcp.CallToolRequest) (posthogmcpsdk.Identity, error) {
 			return posthogmcpsdk.Identity{DistinctID: id}, nil
 		}),
@@ -249,6 +251,7 @@ func keepAllowed(message posthog.Message) posthog.Message {
 			kept.Set(name, value)
 		}
 	}
+	nameFailure(kept)
 	event.Properties = kept
 	return event
 }

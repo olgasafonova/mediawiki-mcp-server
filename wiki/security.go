@@ -137,7 +137,7 @@ var safeDialer = &net.Dialer{
 		}
 
 		if isPrivateIP(ip) {
-			return fmt.Errorf("connection to private IP %s blocked (SSRF protection)", host)
+			return coded(SSRFCodePrivateIP, "connection to private IP %s blocked (SSRF protection)", host)
 		}
 
 		return nil
@@ -169,7 +169,7 @@ var linkCheckClient = &http.Client{
 		if hostname := lastReq.URL.Hostname(); hostname != "" {
 			isPrivate, _ := isPrivateHost(hostname)
 			if isPrivate {
-				return fmt.Errorf("redirect to private network blocked")
+				return coded(SSRFCodeRedirect, "redirect to private network blocked")
 			}
 		}
 
