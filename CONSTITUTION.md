@@ -62,7 +62,7 @@ This article is incident-born twice in this repo's own changelog. The `[1.28.1]`
 
 Codifies: `CHANGELOG.md` `[1.28.1]` and `[1.32.0]`; `rules/agent-interface-design.md` principle 6.
 
-**Enforcement: mechanically checked.** `errcheck` is in the enabled linter list in `.golangci.yml` (line 13) and runs on every pull request via both `ci.yml` and `lint.yml`. Verified locally on 27-08-2026: `golangci-lint run ./...` reports **0 issues**. The `gosec` exclusion for `G104` carries the comment "Covered by errcheck" — and unlike the sister repo where that same comment sat over a disabled check, here it is true.
+**Enforcement: mechanically checked.** `errcheck` is in the enabled linter list in `.golangci.yml` (line 13) and runs on every pull request via the Lint job in `ci.yml`. Verified locally on 27-08-2026: `golangci-lint run ./...` reports **0 issues**. The `gosec` exclusion for `G104` carries the comment "Covered by errcheck" — and unlike the sister repo where that same comment sat over a disabled check, here it is true.
 
 The honest bound: the config inherits the `std-error-handling` exclusion preset, which ignores unchecked returns from `fmt.Fprint*`-family writers. A no-preset probe (`golangci-lint run --no-config --default=none --enable=errcheck ./...`, 27-08-2026) reports exactly 5 hits, all human-terminal table output in the CLI: `cmd/wiki/comparetopic.go:76, 78`, `cmd/wiki/edit_captcha.go:50`, `cmd/wiki/translations.go:89, 92`. All five write to a tabwriter or terminal prompt where a failed write has no recovery; accepting them via the preset is deliberate. Zero hits in `wiki/`, `tools/`, or the server `main*.go` files.
 
@@ -188,7 +188,7 @@ The tidy check diffs **both** files (`git diff --exit-code go.mod go.sum`, `ci.y
 
 Branch protection names the `all-checks` aggregator job, never a matrix leg: a leg's context embeds its matrix values, so changing the Go version renames the context and branch protection waits forever for a name nothing emits — the failure that blocked every PR merge on the sister miro repo from 23-12-2025 to 26-08-2026, per the comment in `ci.yml`. The aggregator runs under `if: always()` and fails on any dependency result that is not exactly `success`, because GitHub counts a skipped required check as satisfied.
 
-Codifies: `.github/workflows/ci.yml` (lint, test with `-race`, gosec, govulncheck, go-mod-tidy, five-platform build matrix, `all-checks`), `.github/workflows/lint.yml` (golangci-lint v2.12.2).
+Codifies: `.github/workflows/ci.yml` (lint, test with `-race`, gosec, govulncheck, go-mod-tidy, five-platform build matrix, `all-checks`).
 
 **Enforcement: mechanically checked, with two steps that cannot fail the build.** `govulncheck` runs with `|| echo "::warning::..."`, so a known vulnerability produces a warning annotation and a green build — the stated rationale is that stdlib findings resolve with Go patch updates, and the cost is that a vulnerable direct dependency is equally unable to redden CI. Coverage upload sets `fail_ci_if_error: false`, which is correct for a reporting step. One gap: `go mod verify` (checksum verification) is not run anywhere in CI.
 
@@ -219,3 +219,4 @@ Codifies: `.github/workflows/ci.yml` (lint, test with `-race`, gosec, govulnchec
 | Date | Change |
 |------|--------|
 | 27-08-2026 | Ratified. Thirteen articles, adapted from the `CONSTITUTION.md` in `gridctl/gridctl` (Apache-2.0, github.com/gridctl/gridctl) via the portfolio template. |
+| 23-12-2026 | Articles IV and XIII: dropped the references to `lint.yml`, removed in #190. The Lint job in `ci.yml` is the one lint check. No article's terms changed. |
