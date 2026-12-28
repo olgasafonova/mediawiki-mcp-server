@@ -107,7 +107,7 @@ jobs:
           key: gosec-${{ runner.os }}-${{ hashFiles('go.mod', '.github/workflows/ci.yml') }}
 
       - name: Run Gosec
-        uses: securego/gosec@6c70f4080af78ff259d58e42f1793c3db67900a3 # master
+        uses: securego/gosec@c86fdfeb2a5213665d482b0debe0b44d586a8903 # master
         env:
           GOCACHE: /github/runner_temp/gosec/build
           GOMODCACHE: /github/runner_temp/gosec/mod
