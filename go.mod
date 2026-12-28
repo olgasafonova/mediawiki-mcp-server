@@ -9,8 +9,8 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/olgasafonova/mcp-cache-go v0.1.0
 	github.com/olgasafonova/mcp-servercard-go v0.3.0
-	github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.23.0
-	github.com/posthog/posthog-go/v2 v2.23.0
+	github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.24.1
+	github.com/posthog/posthog-go/v2 v2.24.1
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
 	github.com/spf13/cobra v1.10.2

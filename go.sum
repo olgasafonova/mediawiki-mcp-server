@@ -96,10 +96,10 @@ github.com/olgasafonova/mcp-servercard-go v0.3.0 h1:v2ptLFSSw0434nBZp5yI4Ya1xHaj
 github.com/olgasafonova/mcp-servercard-go v0.3.0/go.mod h1:Xdp3NlQ7vH3W2nwJY1IX54lo639PmLBBxbC+Hwvj6Ig=
 github.com/pb33f/ordered-map/v2 v2.3.1 h1:5319HDO0aw4DA4gzi+zv4FXU9UlSs3xGZ40wcP1nBjY=
 github.com/pb33f/ordered-map/v2 v2.3.1/go.mod h1:qxFQgd0PkVUtOMCkTapqotNgzRhMPL7VvaHKbd1HnmQ=
-github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.23.0 h1:X1EOXNhK1LcCs5M8Dvpn4cZAO5D9Rn16gTRYmi+il9g=
-github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.23.0/go.mod h1:V/3t+JHg7BsO73DEZ1L+j1fcVdzBGb3LoZoWBN4RxF0=
-github.com/posthog/posthog-go/v2 v2.23.0 h1:6BOsh3kGc+alf7dmjnzrBwXEKtUtIRZBPnaw3jNEluw=
-github.com/posthog/posthog-go/v2 v2.23.0/go.mod h1:mW0JGRZVYAjRA7Mv6gVmVxoLOXA8SrtsC4BwaSWOUc0=
+github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.24.1 h1:xhHO7yLeBuQQVML/2XdNoFEeYkzJjSZ4wKT9n8Cfdrs=
+github.com/posthog/posthog-go/posthogmcpsdk/v2 v2.24.1/go.mod h1:b/igoWFZLcT/CMHtKW+xVpkV51uuqXYWQubGu63ATBw=
+github.com/posthog/posthog-go/v2 v2.24.1 h1:xggaQr3RE8kV5EBkPOY9/ik8XW7+AzcRE2w3LhpSyG8=
+github.com/posthog/posthog-go/v2 v2.24.1/go.mod h1:mW0JGRZVYAjRA7Mv6gVmVxoLOXA8SrtsC4BwaSWOUc0=
 github.com/prometheus/client_golang v1.25.0 h1:cDtW1TcFsMi1RJc8khwCKB4VhzwV04aKqbYtNOXuiK0=
 github.com/prometheus/client_golang v1.25.0/go.mod h1:j2X/4/kaQHLPnmyEU8zjmkndo1T317VpCIQEml8LTKk=
 github.com/prometheus/client_model v0.6.3 h1:O0jaTVAYNxTHYInEPFJt5I3+sN8zqBtVMPTB1qyxiEo=
