@@ -102,7 +102,7 @@ func buildListPagesParams(args ListPagesArgs) url.Values {
 }
 
 // parsePageSummaries converts allpages entries into PageSummary values.
-func parsePageSummaries(allpages []interface{}) []PageSummary {
+func parsePageSummaries(allpages []any) []PageSummary {
 	pages := make([]PageSummary, 0, len(allpages))
 	for _, p := range allpages {
 		page := getMap(p)
@@ -119,7 +119,7 @@ func parsePageSummaries(allpages []interface{}) []PageSummary {
 
 // applyContinuation sets HasMore/ContinueFrom from the response's continue
 // block, if present.
-func applyContinuation(resp map[string]interface{}, result *ListPagesResult) {
+func applyContinuation(resp map[string]any, result *ListPagesResult) {
 	cont := getMap(resp["continue"])
 	if cont == nil {
 		return
@@ -177,9 +177,9 @@ func (c *Client) GetPageInfo(ctx context.Context, args PageInfoArgs) (PageInfo, 
 // firstPageInfo returns the PageInfo for the first valid page object in the
 // response map. found is false when no usable page object is present. A page
 // flagged missing yields a non-existent PageInfo carrying the requested title.
-func firstPageInfo(pages map[string]interface{}, requestedTitle string) (info PageInfo, found bool) {
+func firstPageInfo(pages map[string]any, requestedTitle string) (info PageInfo, found bool) {
 	for _, pageData := range pages {
-		page, ok := pageData.(map[string]interface{})
+		page, ok := pageData.(map[string]any)
 		if !ok {
 			continue
 		}
@@ -193,7 +193,7 @@ func firstPageInfo(pages map[string]interface{}, requestedTitle string) (info Pa
 
 // buildDetailedPageInfo converts an existing page's metadata object into a
 // PageInfo, including categories, link count, redirect flag, and protection.
-func buildDetailedPageInfo(page map[string]interface{}) PageInfo {
+func buildDetailedPageInfo(page map[string]any) PageInfo {
 	info := PageInfo{
 		Title:        getString(page["title"]),
 		PageID:       getInt(page["pageid"]),
@@ -207,7 +207,7 @@ func buildDetailedPageInfo(page map[string]interface{}) PageInfo {
 	}
 
 	info.Categories = extractCategoryTitles(page["categories"])
-	if links, ok := page["links"].([]interface{}); ok {
+	if links, ok := page["links"].([]any); ok {
 		info.Links = len(links)
 	}
 	if _, isRedirect := page["redirect"]; isRedirect {
@@ -240,7 +240,7 @@ func (c *Client) GetWikiInfo(ctx context.Context, args WikiInfoArgs) (WikiInfo, 
 		return WikiInfo{}, err
 	}
 
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return WikiInfo{}, coded(APICodeBadResponse, "unexpected API response: missing 'query' object")
 	}
@@ -257,8 +257,8 @@ func (c *Client) GetWikiInfo(ctx context.Context, args WikiInfoArgs) (WikiInfo, 
 }
 
 // parseWikiInfo builds a WikiInfo from the siteinfo query object.
-func parseWikiInfo(query map[string]interface{}) (WikiInfo, error) {
-	general, ok := query["general"].(map[string]interface{})
+func parseWikiInfo(query map[string]any) (WikiInfo, error) {
+	general, ok := query["general"].(map[string]any)
 	if !ok {
 		return WikiInfo{}, coded(APICodeBadResponse, "unexpected API response: missing 'general' object")
 	}
@@ -280,7 +280,7 @@ func parseWikiInfo(query map[string]interface{}) (WikiInfo, error) {
 }
 
 // parseWikiStats converts the statistics object, if present, into WikiStats.
-func parseWikiStats(v interface{}) *WikiStats {
+func parseWikiStats(v any) *WikiStats {
 	stats := getMap(v)
 	if stats == nil {
 		return nil

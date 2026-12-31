@@ -135,14 +135,8 @@ func collectLineMatches(re *regexp.Regexp, lines []string, lineNum, contextLines
 	if len(matches) == 0 {
 		return nil
 	}
-	startLine := lineNum - contextLines
-	if startLine < 0 {
-		startLine = 0
-	}
-	endLine := lineNum + contextLines + 1
-	if endLine > len(lines) {
-		endLine = len(lines)
-	}
+	startLine := max(lineNum-contextLines, 0)
+	endLine := min(lineNum+contextLines+1, len(lines))
 	contextStr := strings.Join(lines[startLine:endLine], "\n")
 	out := make([]PageMatch, 0, len(matches))
 	for _, match := range matches {

@@ -234,10 +234,10 @@ func (h *HandlerRegistry) buildTool(spec ToolSpec) *mcp.Tool {
 		Title:          spec.Title,
 		ReadOnlyHint:   spec.ReadOnly,
 		IdempotentHint: spec.Idempotent,
-		OpenWorldHint:  ptr(spec.OpenWorld),
+		OpenWorldHint:  new(spec.OpenWorld),
 	}
 	if !spec.ReadOnly {
-		annotations.DestructiveHint = ptr(spec.Destructive)
+		annotations.DestructiveHint = new(spec.Destructive)
 	}
 
 	return &mcp.Tool{

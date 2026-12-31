@@ -30,12 +30,12 @@ func (c *Client) checkExistingSession(ctx context.Context) bool {
 		return false
 	}
 
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return false
 	}
 
-	userinfo, ok := query["userinfo"].(map[string]interface{})
+	userinfo, ok := query["userinfo"].(map[string]any)
 	if !ok {
 		return false
 	}
@@ -160,11 +160,11 @@ func (c *Client) fetchLoginToken(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to get login token: %w", err)
 	}
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return "", coded(APICodeBadResponse, "unexpected response format")
 	}
-	tokens, ok := query["tokens"].(map[string]interface{})
+	tokens, ok := query["tokens"].(map[string]any)
 	if !ok {
 		return "", coded(APICodeBadResponse, "no tokens in response")
 	}
@@ -176,7 +176,7 @@ func (c *Client) fetchLoginToken(ctx context.Context) (string, error) {
 }
 
 // performLoginRequest sends the login action and returns the login response map.
-func (c *Client) performLoginRequest(ctx context.Context, loginToken string) (map[string]interface{}, error) {
+func (c *Client) performLoginRequest(ctx context.Context, loginToken string) (map[string]any, error) {
 	params := url.Values{}
 	params.Set("action", "login")
 	params.Set("lgname", c.config.Username)
@@ -187,7 +187,7 @@ func (c *Client) performLoginRequest(ctx context.Context, loginToken string) (ma
 	if err != nil {
 		return nil, err
 	}
-	login, ok := resp["login"].(map[string]interface{})
+	login, ok := resp["login"].(map[string]any)
 	if !ok {
 		return nil, coded(APICodeBadResponse, "unexpected login response")
 	}
@@ -196,7 +196,7 @@ func (c *Client) performLoginRequest(ctx context.Context, loginToken string) (ma
 
 // checkLoginResult returns nil when the login result is "Success", otherwise a
 // descriptive error including the wiki's reason if present.
-func (c *Client) checkLoginResult(login map[string]interface{}) error {
+func (c *Client) checkLoginResult(login map[string]any) error {
 	result, ok := login["result"].(string)
 	if !ok {
 		return coded(APICodeBadResponse, "login result not a string")
@@ -239,7 +239,7 @@ func endsInBotName(username string) bool {
 
 // isBotPasswordSessionConflict reports whether the login result's reason names a
 // BotPasswordSessionProvider conflict (retryable with fresh cookies).
-func isBotPasswordSessionConflict(login map[string]interface{}) bool {
+func isBotPasswordSessionConflict(login map[string]any) bool {
 	reason := login["reason"]
 	if reason == nil {
 		return false
@@ -278,11 +278,11 @@ func (c *Client) getCSRFToken(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("failed to get CSRF token: %w", err)
 	}
 
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return "", coded(APICodeBadResponse, "unexpected response format: missing query")
 	}
-	tokens, ok := query["tokens"].(map[string]interface{})
+	tokens, ok := query["tokens"].(map[string]any)
 	if !ok {
 		return "", coded(APICodeBadResponse, "unexpected response format: missing tokens")
 	}

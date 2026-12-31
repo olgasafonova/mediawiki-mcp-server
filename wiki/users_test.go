@@ -21,9 +21,9 @@ func createUserMockServer(t *testing.T, handler http.HandlerFunc) *httptest.Serv
 
 		// Handle userinfo query (session check)
 		if action == "query" && meta == "userinfo" {
-			response := map[string]interface{}{
-				"query": map[string]interface{}{
-					"userinfo": map[string]interface{}{
+			response := map[string]any{
+				"query": map[string]any{
+					"userinfo": map[string]any{
 						"id":   float64(1),
 						"name": "TestUser",
 					},
@@ -37,12 +37,12 @@ func createUserMockServer(t *testing.T, handler http.HandlerFunc) *httptest.Serv
 		// Handle login token request
 		if action == "query" && (meta == "tokens") {
 			tokenType := r.FormValue("type")
-			response := map[string]interface{}{
-				"query": map[string]interface{}{
-					"tokens": map[string]interface{}{},
+			response := map[string]any{
+				"query": map[string]any{
+					"tokens": map[string]any{},
 				},
 			}
-			tokens := response["query"].(map[string]interface{})["tokens"].(map[string]interface{})
+			tokens := response["query"].(map[string]any)["tokens"].(map[string]any)
 			switch tokenType {
 			case "login":
 				tokens["logintoken"] = "test-login-token"
@@ -56,8 +56,8 @@ func createUserMockServer(t *testing.T, handler http.HandlerFunc) *httptest.Serv
 
 		// Handle login action
 		if action == "login" {
-			response := map[string]interface{}{
-				"login": map[string]interface{}{
+			response := map[string]any{
+				"login": map[string]any{
 					"result": "Success",
 				},
 			}
@@ -87,22 +87,22 @@ func createUserTestClient(t *testing.T, server *httptest.Server) *Client {
 
 func TestListUsers_Success(t *testing.T) {
 	server := createUserMockServer(t, func(w http.ResponseWriter, r *http.Request) {
-		response := map[string]interface{}{
-			"query": map[string]interface{}{
-				"allusers": []interface{}{
-					map[string]interface{}{
+		response := map[string]any{
+			"query": map[string]any{
+				"allusers": []any{
+					map[string]any{
 						"userid":       float64(1),
 						"name":         "Admin",
 						"editcount":    float64(500),
 						"registration": "2020-01-01T00:00:00Z",
-						"groups":       []interface{}{"administrator", "sysop"},
+						"groups":       []any{"administrator", "sysop"},
 					},
-					map[string]interface{}{
+					map[string]any{
 						"userid":       float64(2),
 						"name":         "RegularUser",
 						"editcount":    float64(50),
 						"registration": "2021-06-15T00:00:00Z",
-						"groups":       []interface{}{"user"},
+						"groups":       []any{"user"},
 					},
 				},
 			},
@@ -145,14 +145,14 @@ func TestListUsers_WithGroup(t *testing.T) {
 			t.Errorf("Expected group 'sysop', got %q", group)
 		}
 
-		response := map[string]interface{}{
-			"query": map[string]interface{}{
-				"allusers": []interface{}{
-					map[string]interface{}{
+		response := map[string]any{
+			"query": map[string]any{
+				"allusers": []any{
+					map[string]any{
 						"userid":    float64(1),
 						"name":      "Admin",
 						"editcount": float64(500),
-						"groups":    []interface{}{"sysop"},
+						"groups":    []any{"sysop"},
 					},
 				},
 			},
@@ -189,10 +189,10 @@ func TestListUsers_ActiveOnly(t *testing.T) {
 			t.Errorf("Expected auactiveusers '1', got %q", activeUsers)
 		}
 
-		response := map[string]interface{}{
-			"query": map[string]interface{}{
-				"allusers": []interface{}{
-					map[string]interface{}{
+		response := map[string]any{
+			"query": map[string]any{
+				"allusers": []any{
+					map[string]any{
 						"userid":    float64(1),
 						"name":      "ActiveUser",
 						"editcount": float64(100),
@@ -222,16 +222,16 @@ func TestListUsers_ActiveOnly(t *testing.T) {
 
 func TestListUsers_Continuation(t *testing.T) {
 	server := createUserMockServer(t, func(w http.ResponseWriter, r *http.Request) {
-		response := map[string]interface{}{
-			"query": map[string]interface{}{
-				"allusers": []interface{}{
-					map[string]interface{}{
+		response := map[string]any{
+			"query": map[string]any{
+				"allusers": []any{
+					map[string]any{
 						"userid": float64(1),
 						"name":   "User1",
 					},
 				},
 			},
-			"continue": map[string]interface{}{
+			"continue": map[string]any{
 				"aufrom": "User2",
 			},
 		}

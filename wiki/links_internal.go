@@ -211,7 +211,7 @@ func (c *Client) FindBrokenInternalLinks(ctx context.Context, args FindBrokenInt
 
 // FindOrphanedPages finds pages that have no incoming links from other pages
 // queryLonelyPages calls the Lonelypages querypage and returns the raw page entries.
-func (c *Client) queryLonelyPages(ctx context.Context, limit int) ([]interface{}, error) {
+func (c *Client) queryLonelyPages(ctx context.Context, limit int) ([]any, error) {
 	params := url.Values{}
 	params.Set("action", "query")
 	params.Set("list", "querypage")
@@ -222,15 +222,15 @@ func (c *Client) queryLonelyPages(ctx context.Context, limit int) ([]interface{}
 	if err != nil {
 		return nil, err
 	}
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return nil, coded(APICodeBadResponse, "unexpected response format")
 	}
-	querypage, ok := query["querypage"].(map[string]interface{})
+	querypage, ok := query["querypage"].(map[string]any)
 	if !ok {
 		return nil, coded(APICodeBadResponse, "querypage not found in response")
 	}
-	results, ok := querypage["results"].([]interface{})
+	results, ok := querypage["results"].([]any)
 	if !ok {
 		return nil, coded(APICodeBadResponse, "results not found in querypage")
 	}
@@ -239,8 +239,8 @@ func (c *Client) queryLonelyPages(ctx context.Context, limit int) ([]interface{}
 
 // orphanedPageMatchesFilter reports whether the page entry passes the namespace
 // and title-prefix filters, returning the page's title when it does.
-func orphanedPageMatchesFilter(entry interface{}, namespace int, prefix string) (string, bool) {
-	page, ok := entry.(map[string]interface{})
+func orphanedPageMatchesFilter(entry any, namespace int, prefix string) (string, bool) {
+	page, ok := entry.(map[string]any)
 	if !ok {
 		return "", false
 	}
@@ -280,12 +280,12 @@ func minimalOrphanEntries(batch []string) []OrphanedPage {
 }
 
 // parseOrphanInfoPages extracts detailed orphan entries from a page-info response.
-func parseOrphanInfoPages(infoResp map[string]interface{}, capacity int) []OrphanedPage {
+func parseOrphanInfoPages(infoResp map[string]any, capacity int) []OrphanedPage {
 	out := make([]OrphanedPage, 0, capacity)
-	infoQuery, _ := infoResp["query"].(map[string]interface{})
-	pages, _ := infoQuery["pages"].(map[string]interface{})
+	infoQuery, _ := infoResp["query"].(map[string]any)
+	pages, _ := infoQuery["pages"].(map[string]any)
 	for _, pageData := range pages {
-		p, ok := pageData.(map[string]interface{})
+		p, ok := pageData.(map[string]any)
 		if !ok {
 			continue
 		}
@@ -304,10 +304,7 @@ func (c *Client) fetchOrphanedPagesInfo(ctx context.Context, titles []string) []
 	const batchSize = 50
 	orphaned := make([]OrphanedPage, 0, len(titles))
 	for i := 0; i < len(titles); i += batchSize {
-		end := i + batchSize
-		if end > len(titles) {
-			end = len(titles)
-		}
+		end := min(i+batchSize, len(titles))
 		orphaned = append(orphaned, c.fetchOrphanInfoBatch(ctx, titles[i:end])...)
 	}
 	return orphaned

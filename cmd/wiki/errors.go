@@ -49,12 +49,10 @@ func ExitCode(err error) int {
 	if err == nil {
 		return 0
 	}
-	var ce *cliError
-	if errors.As(err, &ce) {
+	if ce, ok := errors.AsType[*cliError](err); ok {
 		return ce.code
 	}
-	var apiE *wiki.APIError
-	if errors.As(err, &apiE) {
+	if apiE, ok := errors.AsType[*wiki.APIError](err); ok {
 		switch apiE.StatusCode {
 		case http.StatusNotFound:
 			return exitNotFound

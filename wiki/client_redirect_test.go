@@ -31,10 +31,10 @@ import (
 // response surfaces to the caller as an error without re-POSTing.
 func TestAPIClientRefusesCrossOriginRedirect_307(t *testing.T) {
 	// "Attacker" server: counts requests received and records bodies.
-	var attackerHits int32
+	var attackerHits atomic.Int32
 	var attackerBody string
 	attacker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		atomic.AddInt32(&attackerHits, 1)
+		attackerHits.Add(1)
 		body, _ := io.ReadAll(r.Body)
 		attackerBody = string(body)
 		w.WriteHeader(http.StatusOK)
@@ -73,7 +73,7 @@ func TestAPIClientRefusesCrossOriginRedirect_307(t *testing.T) {
 	}
 
 	// The attacker must NOT have received the body.
-	if hits := atomic.LoadInt32(&attackerHits); hits != 0 {
+	if hits := attackerHits.Load(); hits != 0 {
 		t.Errorf("attacker received %d requests; expected 0 (redirect must be refused)", hits)
 	}
 	if strings.Contains(attackerBody, sentinelPasswordFixture) {
@@ -94,9 +94,9 @@ func TestAPIClientRefusesCrossOriginRedirect_307(t *testing.T) {
 // TestAPIClientRefusesCrossOriginRedirect_308 covers HTTP 308 Permanent
 // Redirect, which has the same body-preservation semantics as 307.
 func TestAPIClientRefusesCrossOriginRedirect_308(t *testing.T) {
-	var attackerHits int32
+	var attackerHits atomic.Int32
 	attacker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		atomic.AddInt32(&attackerHits, 1)
+		attackerHits.Add(1)
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer attacker.Close()
@@ -124,7 +124,7 @@ func TestAPIClientRefusesCrossOriginRedirect_308(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error from refused redirect, got nil")
 	}
-	if hits := atomic.LoadInt32(&attackerHits); hits != 0 {
+	if hits := attackerHits.Load(); hits != 0 {
 		t.Errorf("attacker received %d requests; expected 0", hits)
 	}
 	if !strings.Contains(err.Error(), "redirect 308") {
@@ -137,9 +137,9 @@ func TestAPIClientRefusesCrossOriginRedirect_308(t *testing.T) {
 // policy historically did for 301/302/303 in some cases. The fix is the same:
 // refuse all redirects on the API client.
 func TestAPIClientRefusesSchemeDowngrade302(t *testing.T) {
-	var attackerHits int32
+	var attackerHits atomic.Int32
 	attacker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		atomic.AddInt32(&attackerHits, 1)
+		attackerHits.Add(1)
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer attacker.Close()
@@ -167,7 +167,7 @@ func TestAPIClientRefusesSchemeDowngrade302(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error from refused redirect, got nil")
 	}
-	if hits := atomic.LoadInt32(&attackerHits); hits != 0 {
+	if hits := attackerHits.Load(); hits != 0 {
 		t.Errorf("attacker received %d requests; expected 0", hits)
 	}
 }

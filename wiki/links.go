@@ -10,8 +10,8 @@ import (
 // GetExternalLinks retrieves external links from a wiki page
 // extractExternalLinkFromEntry pulls the URL+scheme from one extlinks entry.
 // Returns ok=false if the entry is malformed or has no URL.
-func extractExternalLinkFromEntry(entry interface{}) (ExternalLink, bool) {
-	link, ok := entry.(map[string]interface{})
+func extractExternalLinkFromEntry(entry any) (ExternalLink, bool) {
+	link, ok := entry.(map[string]any)
 	if !ok {
 		return ExternalLink{}, false
 	}
@@ -31,10 +31,10 @@ func extractExternalLinkFromEntry(entry interface{}) (ExternalLink, bool) {
 
 // extractExternalLinksFromPage walks one page's extlinks list and returns the
 // ExternalLink slice. Returns the page title as well so the caller can echo it back.
-func extractExternalLinksFromPage(page map[string]interface{}) (string, []ExternalLink) {
+func extractExternalLinksFromPage(page map[string]any) (string, []ExternalLink) {
 	links := make([]ExternalLink, 0)
 	pageTitle := getString(page["title"])
-	extlinks, ok := page["extlinks"].([]interface{})
+	extlinks, ok := page["extlinks"].([]any)
 	if !ok {
 		return pageTitle, links
 	}
@@ -64,11 +64,11 @@ func (c *Client) GetExternalLinks(ctx context.Context, args GetExternalLinksArgs
 	if err != nil {
 		return ExternalLinksResult{}, err
 	}
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return ExternalLinksResult{}, coded(APICodeBadResponse, "unexpected response format")
 	}
-	pages, ok := query["pages"].(map[string]interface{})
+	pages, ok := query["pages"].(map[string]any)
 	if !ok {
 		return ExternalLinksResult{}, coded(APICodeBadResponse, "no pages in response")
 	}
@@ -77,9 +77,9 @@ func (c *Client) GetExternalLinks(ctx context.Context, args GetExternalLinksArgs
 
 // firstExternalLinksResult returns the external-links result for the first
 // valid page object, or an error if that page is flagged missing.
-func firstExternalLinksResult(pages map[string]interface{}, requestedTitle string) (ExternalLinksResult, error) {
+func firstExternalLinksResult(pages map[string]any, requestedTitle string) (ExternalLinksResult, error) {
 	for _, pageData := range pages {
-		page, ok := pageData.(map[string]interface{})
+		page, ok := pageData.(map[string]any)
 		if !ok {
 			continue
 		}
@@ -118,21 +118,17 @@ func (c *Client) GetExternalLinksBatch(ctx context.Context, args GetExternalLink
 		args.Titles = args.Titles[:maxBatch]
 	}
 
-	numWorkers := 4 // Limit concurrent API requests
-	if len(args.Titles) < numWorkers {
-		numWorkers = len(args.Titles)
-	}
+	// Limit concurrent API requests
+	numWorkers := min(len(args.Titles), 4)
 
 	jobs := make(chan extLinksJob, len(args.Titles))
 	results := make(chan extLinksPageResult, len(args.Titles))
 
 	var wg sync.WaitGroup
-	for w := 0; w < numWorkers; w++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range numWorkers {
+		wg.Go(func() {
 			c.runExtLinksWorker(ctx, jobs, results)
-		}()
+		})
 	}
 
 	for i, title := range args.Titles {
@@ -210,8 +206,8 @@ func buildBacklinksParams(args GetBacklinksArgs, limit int) url.Values {
 }
 
 // backlinkInfoFromEntry converts one raw backlinks entry into a BacklinkInfo.
-func backlinkInfoFromEntry(entry interface{}) (BacklinkInfo, bool) {
-	link, ok := entry.(map[string]interface{})
+func backlinkInfoFromEntry(entry any) (BacklinkInfo, bool) {
+	link, ok := entry.(map[string]any)
 	if !ok {
 		return BacklinkInfo{}, false
 	}
@@ -240,11 +236,11 @@ func (c *Client) GetBacklinks(ctx context.Context, args GetBacklinksArgs) (GetBa
 		return GetBacklinksResult{}, err
 	}
 
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return GetBacklinksResult{}, coded(APICodeBadResponse, "unexpected response format")
 	}
-	backlinks, ok := query["backlinks"].([]interface{})
+	backlinks, ok := query["backlinks"].([]any)
 	if !ok {
 		return GetBacklinksResult{Title: args.Title, Backlinks: make([]BacklinkInfo, 0)}, nil
 	}
@@ -261,7 +257,7 @@ func (c *Client) GetBacklinks(ctx context.Context, args GetBacklinksArgs) (GetBa
 }
 
 // parseBacklinkEntries converts raw API backlink entries into BacklinkInfo values
-func parseBacklinkEntries(backlinks []interface{}) []BacklinkInfo {
+func parseBacklinkEntries(backlinks []any) []BacklinkInfo {
 	infos := make([]BacklinkInfo, 0, len(backlinks))
 	for _, bl := range backlinks {
 		if info, ok := backlinkInfoFromEntry(bl); ok {

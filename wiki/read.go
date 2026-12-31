@@ -73,12 +73,12 @@ func (c *Client) getPageWikitext(ctx context.Context, title string) (PageContent
 	}
 
 	// Safely extract query object
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return PageContent{}, coded(APICodeBadResponse, "unexpected API response: missing 'query' object. This may indicate authentication is required for reading pages")
 	}
 
-	pages, ok := query["pages"].(map[string]interface{})
+	pages, ok := query["pages"].(map[string]any)
 	if !ok {
 		return PageContent{}, coded(APICodeBadResponse, "unexpected API response: missing 'pages' object")
 	}
@@ -89,14 +89,14 @@ func (c *Client) getPageWikitext(ctx context.Context, title string) (PageContent
 // wikitextPage pairs a raw page object with the requested title, which the
 // extraction helpers need for error reporting and title fallback.
 type wikitextPage struct {
-	page  map[string]interface{}
+	page  map[string]any
 	title string
 }
 
 // firstWikitextPage builds the content from the first valid page object.
-func firstWikitextPage(pages map[string]interface{}, title string) (PageContent, error) {
+func firstWikitextPage(pages map[string]any, title string) (PageContent, error) {
 	for pageID, pageData := range pages {
-		page, ok := pageData.(map[string]interface{})
+		page, ok := pageData.(map[string]any)
 		if !ok {
 			continue
 		}
@@ -145,7 +145,7 @@ func truncateIfNeeded(content string) (string, bool) {
 }
 
 // wikitextRevisionMeta pulls the revision ID and timestamp from a revision.
-func wikitextRevisionMeta(rev map[string]interface{}) (int, string) {
+func wikitextRevisionMeta(rev map[string]any) (int, string) {
 	revID := 0
 	if rid, ok := rev["revid"].(float64); ok {
 		revID = int(rid)
@@ -156,12 +156,12 @@ func wikitextRevisionMeta(rev map[string]interface{}) (int, string) {
 
 // revision walks revisions[0].slots.main and returns the content string and
 // the revision map, with descriptive errors for each shape failure.
-func (p wikitextPage) revision() (content string, rev map[string]interface{}, err error) {
-	revisions, ok := p.page["revisions"].([]interface{})
+func (p wikitextPage) revision() (content string, rev map[string]any, err error) {
+	revisions, ok := p.page["revisions"].([]any)
 	if !ok || len(revisions) == 0 {
 		return "", nil, coded(NotFoundCodePage, "no revisions found for page '%s'. The page may be empty or protected", p.title)
 	}
-	rev, ok = revisions[0].(map[string]interface{})
+	rev, ok = revisions[0].(map[string]any)
 	if !ok {
 		return "", nil, coded(APICodeBadResponse, "invalid revision data for page '%s'", p.title)
 	}
@@ -177,12 +177,12 @@ func (p wikitextPage) revision() (content string, rev map[string]interface{}, er
 }
 
 // mainSlot walks rev.slots.main with descriptive errors for each level.
-func (p wikitextPage) mainSlot(rev map[string]interface{}) (map[string]interface{}, error) {
-	slots, ok := rev["slots"].(map[string]interface{})
+func (p wikitextPage) mainSlot(rev map[string]any) (map[string]any, error) {
+	slots, ok := rev["slots"].(map[string]any)
 	if !ok {
 		return nil, coded(APICodeBadResponse, "invalid slots data for page '%s'. This may be a MediaWiki version compatibility issue", p.title)
 	}
-	main, ok := slots["main"].(map[string]interface{})
+	main, ok := slots["main"].(map[string]any)
 	if !ok {
 		return nil, coded(APICodeBadResponse, "invalid main slot data for page '%s'", p.title)
 	}
@@ -191,7 +191,7 @@ func (p wikitextPage) mainSlot(rev map[string]interface{}) (map[string]interface
 
 // mainSlotContent reads the content string from the main slot. MediaWiki
 // returns content under "*"; some versions use "content" instead.
-func (p wikitextPage) mainSlotContent(main map[string]interface{}) (string, error) {
+func (p wikitextPage) mainSlotContent(main map[string]any) (string, error) {
 	if content, ok := main["*"].(string); ok {
 		return content, nil
 	}
@@ -240,12 +240,12 @@ func (c *Client) getPageHTML(ctx context.Context, title string) (PageContent, er
 
 // htmlParseContent extracts the parse object and sanitized HTML content from
 // a page-parse response.
-func htmlParseContent(resp map[string]interface{}, title string) (map[string]interface{}, string, error) {
-	parse, ok := resp["parse"].(map[string]interface{})
+func htmlParseContent(resp map[string]any, title string) (map[string]any, string, error) {
+	parse, ok := resp["parse"].(map[string]any)
 	if !ok {
 		return nil, "", coded(APICodeBadResponse, "unexpected API response: missing 'parse' object. Page '%s' may not exist or authentication is required", title)
 	}
-	text, ok := parse["text"].(map[string]interface{})
+	text, ok := parse["text"].(map[string]any)
 	if !ok {
 		return nil, "", coded(APICodeBadResponse, "unexpected API response: missing 'text' object for page '%s'", title)
 	}
@@ -259,7 +259,7 @@ func htmlParseContent(resp map[string]interface{}, title string) (map[string]int
 
 // titleOrFallback returns the object's title field, falling back to the
 // requested title.
-func titleOrFallback(m map[string]interface{}, fallback string) string {
+func titleOrFallback(m map[string]any, fallback string) string {
 	if t, _ := m["title"].(string); t != "" {
 		return t
 	}
@@ -267,7 +267,7 @@ func titleOrFallback(m map[string]interface{}, fallback string) string {
 }
 
 // intField reads a float64-encoded JSON number field as an int (0 if absent).
-func intField(m map[string]interface{}, key string) int {
+func intField(m map[string]any, key string) int {
 	if v, ok := m[key].(float64); ok {
 		return int(v)
 	}
@@ -321,12 +321,12 @@ func (c *Client) Parse(ctx context.Context, args ParseArgs) (ParseResult, error)
 
 // parsedWikitextHTML extracts the parse object and sanitized HTML from a
 // wikitext-parse response.
-func parsedWikitextHTML(resp map[string]interface{}) (map[string]interface{}, string, error) {
-	parse, ok := resp["parse"].(map[string]interface{})
+func parsedWikitextHTML(resp map[string]any) (map[string]any, string, error) {
+	parse, ok := resp["parse"].(map[string]any)
 	if !ok {
 		return nil, "", coded(APICodeBadResponse, "unexpected API response: missing 'parse' object")
 	}
-	text, ok := parse["text"].(map[string]interface{})
+	text, ok := parse["text"].(map[string]any)
 	if !ok {
 		return nil, "", coded(APICodeBadResponse, "unexpected API response: missing 'text' object")
 	}
@@ -336,14 +336,14 @@ func parsedWikitextHTML(resp map[string]interface{}) (map[string]interface{}, st
 
 // extractStarValues pulls the "*" string field from each map entry in a
 // MediaWiki list (used for categories and links in parse responses).
-func extractStarValues(raw interface{}) []string {
-	entries, ok := raw.([]interface{})
+func extractStarValues(raw any) []string {
+	entries, ok := raw.([]any)
 	if !ok {
 		return nil
 	}
 	var values []string
 	for _, e := range entries {
-		if m, ok := e.(map[string]interface{}); ok {
+		if m, ok := e.(map[string]any); ok {
 			values = append(values, getString(m["*"]))
 		}
 	}

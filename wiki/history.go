@@ -43,12 +43,12 @@ func (c *Client) GetRecentChanges(ctx context.Context, args RecentChangesArgs) (
 }
 
 // recentChangesList extracts the recentchanges list from the response.
-func recentChangesList(resp map[string]interface{}) ([]interface{}, error) {
+func recentChangesList(resp map[string]any) ([]any, error) {
 	query := getMap(resp["query"])
 	if query == nil {
 		return nil, coded(APICodeBadResponse, "unexpected API response: missing 'query' object")
 	}
-	rcList, ok := query["recentchanges"].([]interface{})
+	rcList, ok := query["recentchanges"].([]any)
 	if !ok {
 		return nil, coded(APICodeBadResponse, "unexpected API response: missing 'recentchanges' list")
 	}
@@ -56,8 +56,8 @@ func recentChangesList(resp map[string]interface{}) ([]interface{}, error) {
 }
 
 // recentChangesContinuation extracts the rccontinue token from the response.
-func recentChangesContinuation(resp map[string]interface{}) (hasMore bool, continueFrom string) {
-	cont, ok := resp["continue"].(map[string]interface{})
+func recentChangesContinuation(resp map[string]any) (hasMore bool, continueFrom string) {
+	cont, ok := resp["continue"].(map[string]any)
 	if !ok {
 		return false, ""
 	}
@@ -98,10 +98,10 @@ func buildRecentChangesParams(args RecentChangesArgs) url.Values {
 }
 
 // parseRecentChanges converts the recentchanges list into RecentChange values.
-func parseRecentChanges(rcList []interface{}) []RecentChange {
+func parseRecentChanges(rcList []any) []RecentChange {
 	changes := make([]RecentChange, 0, len(rcList))
 	for _, rc := range rcList {
-		change, ok := rc.(map[string]interface{})
+		change, ok := rc.(map[string]any)
 		if !ok {
 			continue
 		}
@@ -138,12 +138,12 @@ func (c *Client) GetRevisions(ctx context.Context, args GetRevisionsArgs) (GetRe
 		return GetRevisionsResult{}, err
 	}
 
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return GetRevisionsResult{}, coded(APICodeBadResponse, "unexpected response format")
 	}
 
-	pages, ok := query["pages"].(map[string]interface{})
+	pages, ok := query["pages"].(map[string]any)
 	if !ok {
 		return GetRevisionsResult{}, coded(APICodeBadResponse, "pages not found in response")
 	}
@@ -167,13 +167,13 @@ func (c *Client) GetRevisions(ctx context.Context, args GetRevisionsArgs) (GetRe
 }
 
 // finishRevisionsResult sets the revision count and continuation flag.
-func finishRevisionsResult(resp map[string]interface{}, result *GetRevisionsResult) {
+func finishRevisionsResult(resp map[string]any, result *GetRevisionsResult) {
 	result.Count = len(result.Revisions)
 	result.HasMore = hasContinue(resp)
 }
 
 // hasContinue reports whether the API response carries a continuation block.
-func hasContinue(resp map[string]interface{}) bool {
+func hasContinue(resp map[string]any) bool {
 	_, ok := resp["continue"]
 	return ok
 }
@@ -181,19 +181,19 @@ func hasContinue(resp map[string]interface{}) bool {
 // populateRevisions fills result from the first valid page object in pages. A
 // negative page ID means the page was not found. complete is false when the
 // page lacked a revisions array (caller returns immediately in that case).
-func populateRevisions(pages map[string]interface{}, title string, result *GetRevisionsResult) (complete bool, err error) {
+func populateRevisions(pages map[string]any, title string, result *GetRevisionsResult) (complete bool, err error) {
 	for pageIDStr, pageData := range pages {
 		pageID, _ := strconv.Atoi(pageIDStr)
 		if pageID < 0 {
 			return false, coded(NotFoundCodePage, "page '%s' not found", title)
 		}
-		page, ok := pageData.(map[string]interface{})
+		page, ok := pageData.(map[string]any)
 		if !ok {
 			continue
 		}
 		result.PageID = pageID
 		result.Title = getString(page["title"])
-		revisions, ok := page["revisions"].([]interface{})
+		revisions, ok := page["revisions"].([]any)
 		if !ok {
 			return false, nil
 		}
@@ -232,11 +232,11 @@ func buildGetRevisionsParams(args GetRevisionsArgs) url.Values {
 
 // parseRevisionInfos converts the revisions list into RevisionInfo values,
 // computing the per-revision size diff relative to the previous entry.
-func parseRevisionInfos(revisions []interface{}) []RevisionInfo {
+func parseRevisionInfos(revisions []any) []RevisionInfo {
 	infos := make([]RevisionInfo, 0, len(revisions))
 	var prevSize int
 	for i, rev := range revisions {
-		r, ok := rev.(map[string]interface{})
+		r, ok := rev.(map[string]any)
 		if !ok {
 			continue
 		}
@@ -277,7 +277,7 @@ func (c *Client) CompareRevisions(ctx context.Context, args CompareRevisionsArgs
 		return CompareRevisionsResult{}, err
 	}
 
-	compare, ok := resp["compare"].(map[string]interface{})
+	compare, ok := resp["compare"].(map[string]any)
 	if !ok {
 		return CompareRevisionsResult{}, coded(APICodeBadResponse, "compare not found in response")
 	}
@@ -346,12 +346,12 @@ func (c *Client) GetUserContributions(ctx context.Context, args GetUserContribut
 		return GetUserContributionsResult{}, err
 	}
 
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return GetUserContributionsResult{}, coded(APICodeBadResponse, "unexpected response format")
 	}
 
-	contribs, ok := query["usercontribs"].([]interface{})
+	contribs, ok := query["usercontribs"].([]any)
 	if !ok {
 		return GetUserContributionsResult{User: args.User, Contributions: make([]UserContribution, 0)}, nil
 	}
@@ -390,10 +390,10 @@ func buildUserContribsParams(args GetUserContributionsArgs) url.Values {
 
 // parseUserContributions converts the usercontribs list into UserContribution
 // values.
-func parseUserContributions(contribs []interface{}) []UserContribution {
+func parseUserContributions(contribs []any) []UserContribution {
 	out := make([]UserContribution, 0, len(contribs))
 	for _, c := range contribs {
-		contrib, ok := c.(map[string]interface{})
+		contrib, ok := c.(map[string]any)
 		if !ok {
 			continue
 		}

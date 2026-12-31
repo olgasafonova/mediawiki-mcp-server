@@ -21,8 +21,7 @@ func TestValidateUploadDomain_FailsClosedWhenEnvUnset(t *testing.T) {
 		if err == nil {
 			t.Errorf("HG-3 regression: %q allowed with empty allowlist (must fail-closed)", u)
 		}
-		var ssrf *SSRFError
-		if !errors.As(err, &ssrf) {
+		if _, ok := errors.AsType[*SSRFError](err); !ok {
 			t.Errorf("expected *SSRFError for %q, got %T: %v", u, err, err)
 		}
 	}

@@ -292,7 +292,7 @@ func (c *Client) uploadFromBytes(ctx context.Context, args UploadFileArgs, fileD
 	defer func() { _ = resp.Body.Close() }()
 
 	// Parse JSON response
-	var result map[string]interface{}
+	var result map[string]any
 	if err := c.parseJSONResponse(resp, &result); err != nil {
 		return UploadFileResult{}, err
 	}
@@ -301,8 +301,8 @@ func (c *Client) uploadFromBytes(ctx context.Context, args UploadFileArgs, fileD
 }
 
 // parseUploadResponse parses the upload API response
-func (c *Client) parseUploadResponse(resp map[string]interface{}, filename string) (UploadFileResult, error) {
-	if errInfo, ok := resp["error"].(map[string]interface{}); ok {
+func (c *Client) parseUploadResponse(resp map[string]any, filename string) (UploadFileResult, error) {
+	if errInfo, ok := resp["error"].(map[string]any); ok {
 		return UploadFileResult{
 			Success:  false,
 			Filename: filename,
@@ -310,7 +310,7 @@ func (c *Client) parseUploadResponse(resp map[string]interface{}, filename strin
 		}, nil
 	}
 
-	upload, ok := resp["upload"].(map[string]interface{})
+	upload, ok := resp["upload"].(map[string]any)
 	if !ok {
 		return UploadFileResult{
 			Success:  false,
@@ -337,20 +337,20 @@ func (c *Client) parseUploadResponse(resp map[string]interface{}, filename strin
 }
 
 // applyUploadSuccess fills a successful upload result, including image metadata.
-func applyUploadSuccess(upload map[string]interface{}, result *UploadFileResult) {
+func applyUploadSuccess(upload map[string]any, result *UploadFileResult) {
 	result.Success = true
 	result.Message = "File uploaded successfully"
-	if imageinfo, ok := upload["imageinfo"].(map[string]interface{}); ok {
+	if imageinfo, ok := upload["imageinfo"].(map[string]any); ok {
 		result.URL = getString(imageinfo["url"])
 		result.Size = getInt(imageinfo["size"])
 	}
 }
 
 // applyUploadWarning fills a warning upload result with the reported warnings.
-func applyUploadWarning(upload map[string]interface{}, result *UploadFileResult) {
+func applyUploadWarning(upload map[string]any, result *UploadFileResult) {
 	result.Success = false
 	result.Message = "Upload has warnings - set ignore_warnings=true to proceed"
-	if warnings, ok := upload["warnings"].(map[string]interface{}); ok {
+	if warnings, ok := upload["warnings"].(map[string]any); ok {
 		for k, v := range warnings {
 			result.Warnings = append(result.Warnings, fmt.Sprintf("%s: %v", k, v))
 		}
@@ -360,7 +360,7 @@ func applyUploadWarning(upload map[string]interface{}, result *UploadFileResult)
 // parseJSONResponse decodes an *http.Response body as JSON into target.
 // Used by the multipart upload path, which cannot reuse the form-encoded
 // apiRequest helper. Bounded read to defend against runaway bodies.
-func (c *Client) parseJSONResponse(resp *http.Response, target interface{}) error {
+func (c *Client) parseJSONResponse(resp *http.Response, target any) error {
 	if resp == nil || resp.Body == nil {
 		return coded(APICodeBadResponse, "nil response body")
 	}

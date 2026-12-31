@@ -20,7 +20,7 @@ const (
 
 // extractMainContent navigates revisions[0].slots.main and returns the content
 // string plus revision metadata. Returns ("", "", 0, errMsg) on shape errors.
-func extractMainContent(page map[string]interface{}) (content, timestamp string, revid int, errMsg string) {
+func extractMainContent(page map[string]any) (content, timestamp string, revid int, errMsg string) {
 	revisions := getSlice(page["revisions"])
 	if len(revisions) == 0 {
 		return "", "", 0, "no revisions found"
@@ -46,7 +46,7 @@ func extractMainContent(page map[string]interface{}) (content, timestamp string,
 
 // buildPageContentResult converts one MediaWiki page object into a
 // PageContentResult and reports its status (OK, missing, error).
-func buildPageContentResult(page map[string]interface{}, format string) (PageContentResult, pageBuildStatus) {
+func buildPageContentResult(page map[string]any, format string) (PageContentResult, pageBuildStatus) {
 	pageResult := PageContentResult{
 		Title:  getString(page["title"]),
 		Format: format,
@@ -97,7 +97,7 @@ func normalizeTitles(titles []string) []string {
 
 // extractQueryPages pulls the query and pages objects out of an API response,
 // returning shape errors labeled with the given context.
-func extractQueryPages(resp map[string]interface{}, label string) (query, pages map[string]interface{}, err error) {
+func extractQueryPages(resp map[string]any, label string) (query, pages map[string]any, err error) {
 	query = getMap(resp["query"])
 	if query == nil {
 		return nil, nil, coded(APICodeBadResponse, "%s: missing query", label)
@@ -155,7 +155,7 @@ func (c *Client) GetPagesBatch(ctx context.Context, args GetPagesBatchArgs) (Get
 
 // collectPageContentResults builds a PageContentResult for each page, updating
 // the batch counters, and returns the set of titles seen.
-func collectPageContentResults(pages map[string]interface{}, format string, result *GetPagesBatchResult) map[string]bool {
+func collectPageContentResults(pages map[string]any, format string, result *GetPagesBatchResult) map[string]bool {
 	foundTitles := make(map[string]bool)
 	for _, pageData := range pages {
 		page := getMap(pageData)
@@ -177,7 +177,7 @@ func collectPageContentResults(pages map[string]interface{}, format string, resu
 
 // applyNormalizedMappings propagates found-status across MediaWiki's
 // normalized title mappings (from -> to).
-func applyNormalizedMappings(query map[string]interface{}, foundTitles map[string]bool) {
+func applyNormalizedMappings(query map[string]any, foundTitles map[string]bool) {
 	for _, n := range getSlice(query["normalized"]) {
 		normMap := getMap(n)
 		if normMap == nil {
@@ -230,7 +230,7 @@ func (c *Client) GetPagesInfoBatch(ctx context.Context, args GetPagesInfoBatchAr
 
 // collectPageInfos builds a PageInfo for each page and updates the batch
 // exists/missing counters.
-func collectPageInfos(pages map[string]interface{}, result *GetPagesInfoBatchResult) {
+func collectPageInfos(pages map[string]any, result *GetPagesInfoBatchResult) {
 	for _, pageData := range pages {
 		page := getMap(pageData)
 		if page == nil {
@@ -248,7 +248,7 @@ func collectPageInfos(pages map[string]interface{}, result *GetPagesInfoBatchRes
 
 // buildPageInfo converts one MediaWiki page metadata object into a PageInfo and
 // reports whether the page exists.
-func buildPageInfo(page map[string]interface{}) (PageInfo, bool) {
+func buildPageInfo(page map[string]any) (PageInfo, bool) {
 	info := PageInfo{Title: getString(page["title"])}
 
 	if _, missing := page["missing"]; missing {
@@ -274,7 +274,7 @@ func buildPageInfo(page map[string]interface{}) (PageInfo, bool) {
 
 // extractCategoryTitles returns the category titles from a page's categories
 // slice.
-func extractCategoryTitles(raw interface{}) []string {
+func extractCategoryTitles(raw any) []string {
 	var titles []string
 	for _, cat := range getSlice(raw) {
 		if catMap := getMap(cat); catMap != nil {
@@ -286,7 +286,7 @@ func extractCategoryTitles(raw interface{}) []string {
 
 // extractProtectionEntries returns "type: level" strings from a page's
 // protection slice.
-func extractProtectionEntries(raw interface{}) []string {
+func extractProtectionEntries(raw any) []string {
 	var entries []string
 	for _, p := range getSlice(raw) {
 		if prot := getMap(p); prot != nil {
@@ -330,10 +330,7 @@ func (c *Client) SearchAndRead(ctx context.Context, args SearchAndReadArgs) (Sea
 	}
 
 	// Step 2: Read top N results
-	toRead := readCount
-	if toRead > len(searchResult.Results) {
-		toRead = len(searchResult.Results)
-	}
+	toRead := min(readCount, len(searchResult.Results))
 	result.Pages = c.readSearchHits(ctx, searchResult.Results[:toRead], format)
 
 	// Step 3: Include remaining search hits as summaries

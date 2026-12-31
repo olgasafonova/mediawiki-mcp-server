@@ -167,10 +167,10 @@ func TestUploadFile_FromBase64_EndToEnd(t *testing.T) {
 		gotBytes, _ = io.ReadAll(file)
 		gotFilename = hdr.Filename
 
-		resp := map[string]interface{}{
-			"upload": map[string]interface{}{
+		resp := map[string]any{
+			"upload": map[string]any{
 				"result": "Success",
-				"imageinfo": map[string]interface{}{
+				"imageinfo": map[string]any{
 					"url":  "http://wiki.test/images/Logo.png",
 					"size": float64(len(payload)),
 				},
@@ -259,14 +259,14 @@ func TestParseUploadResponse_EdgeCases(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		resp        map[string]interface{}
+		resp        map[string]any
 		filename    string
 		wantSuccess bool
 		wantMsgPart string
 	}{
 		{
 			name: "unexpected response shape",
-			resp: map[string]interface{}{
+			resp: map[string]any{
 				"something": "else",
 			},
 			filename:    "Weird.png",
@@ -275,8 +275,8 @@ func TestParseUploadResponse_EdgeCases(t *testing.T) {
 		},
 		{
 			name: "unknown status falls through to default",
-			resp: map[string]interface{}{
-				"upload": map[string]interface{}{
+			resp: map[string]any{
+				"upload": map[string]any{
 					"result": "Throttled",
 				},
 			},
@@ -286,8 +286,8 @@ func TestParseUploadResponse_EdgeCases(t *testing.T) {
 		},
 		{
 			name: "success without imageinfo leaves url and size empty",
-			resp: map[string]interface{}{
-				"upload": map[string]interface{}{
+			resp: map[string]any{
+				"upload": map[string]any{
 					"result": "Success",
 				},
 			},
@@ -321,7 +321,7 @@ func TestParseJSONResponse_BodyHandling(t *testing.T) {
 	defer client.Close()
 
 	t.Run("empty body", func(t *testing.T) {
-		var target map[string]interface{}
+		var target map[string]any
 		err := client.parseJSONResponse(newUploadBodyResponse(http.StatusOK, ""), &target)
 		if err == nil {
 			t.Fatal("expected error for empty body")
@@ -332,7 +332,7 @@ func TestParseJSONResponse_BodyHandling(t *testing.T) {
 	})
 
 	t.Run("invalid json", func(t *testing.T) {
-		var target map[string]interface{}
+		var target map[string]any
 		err := client.parseJSONResponse(newUploadBodyResponse(http.StatusOK, "{not json"), &target)
 		if err == nil {
 			t.Fatal("expected error for invalid json")
@@ -343,12 +343,12 @@ func TestParseJSONResponse_BodyHandling(t *testing.T) {
 	})
 
 	t.Run("valid json decodes into target", func(t *testing.T) {
-		var target map[string]interface{}
+		var target map[string]any
 		body := `{"upload":{"result":"Success"}}`
 		if err := client.parseJSONResponse(newUploadBodyResponse(http.StatusOK, body), &target); err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		upload, ok := target["upload"].(map[string]interface{})
+		upload, ok := target["upload"].(map[string]any)
 		if !ok {
 			t.Fatalf("upload key missing or wrong type: %#v", target)
 		}

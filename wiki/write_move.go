@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-func (c *Client) performMove(ctx context.Context, args MovePageArgs) (map[string]interface{}, error) {
+func (c *Client) performMove(ctx context.Context, args MovePageArgs) (map[string]any, error) {
 	token, err := c.getCSRFToken(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("authentication failed: %w", err)
@@ -20,7 +20,7 @@ func (c *Client) performMove(ctx context.Context, args MovePageArgs) (map[string
 	}
 
 	// Check for badtoken error so caller can retry
-	if errInfo, ok := resp["error"].(map[string]interface{}); ok {
+	if errInfo, ok := resp["error"].(map[string]any); ok {
 		code := getString(errInfo["code"])
 		if code == "badtoken" {
 			return nil, fmt.Errorf("%s: %s", code, getString(errInfo["info"]))
@@ -91,8 +91,8 @@ func (c *Client) MovePage(ctx context.Context, args MovePageArgs) (MovePageResul
 
 // buildMoveResult converts the move API response into a MovePageResult and
 // logs the audit entry on success.
-func (c *Client) buildMoveResult(resp map[string]interface{}, args MovePageArgs) MovePageResult {
-	if errInfo, ok := resp["error"].(map[string]interface{}); ok {
+func (c *Client) buildMoveResult(resp map[string]any, args MovePageArgs) MovePageResult {
+	if errInfo, ok := resp["error"].(map[string]any); ok {
 		return MovePageResult{
 			Success: false,
 			From:    args.From,
@@ -101,7 +101,7 @@ func (c *Client) buildMoveResult(resp map[string]interface{}, args MovePageArgs)
 		}
 	}
 
-	moveData, ok := resp["move"].(map[string]interface{})
+	moveData, ok := resp["move"].(map[string]any)
 	if !ok {
 		return MovePageResult{
 			Success: false,

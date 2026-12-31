@@ -9,14 +9,14 @@ import (
 	"strings"
 )
 
-func extractNormalizedTitleMap(query map[string]interface{}) map[string]string {
+func extractNormalizedTitleMap(query map[string]any) map[string]string {
 	normalized := make(map[string]string)
-	normList, ok := query["normalized"].([]interface{})
+	normList, ok := query["normalized"].([]any)
 	if !ok {
 		return normalized
 	}
 	for _, n := range normList {
-		norm, ok := n.(map[string]interface{})
+		norm, ok := n.(map[string]any)
 		if !ok {
 			continue
 		}
@@ -28,9 +28,9 @@ func extractNormalizedTitleMap(query map[string]interface{}) map[string]string {
 // recordExistenceFromBatchPages walks the "pages" map from a query response
 // and writes existence flags into result, including the un-normalized form
 // if applicable.
-func recordExistenceFromBatchPages(pages map[string]interface{}, normalized map[string]string, result map[string]bool) {
+func recordExistenceFromBatchPages(pages map[string]any, normalized map[string]string, result map[string]bool) {
 	for _, pageData := range pages {
-		page, ok := pageData.(map[string]interface{})
+		page, ok := pageData.(map[string]any)
 		if !ok {
 			continue
 		}
@@ -55,11 +55,11 @@ func (c *Client) queryPageExistence(ctx context.Context, batch []string, result 
 	if err != nil {
 		return err
 	}
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return nil
 	}
-	pages, ok := query["pages"].(map[string]interface{})
+	pages, ok := query["pages"].(map[string]any)
 	if !ok {
 		return nil
 	}
@@ -112,8 +112,8 @@ func fileTypeFromMIME(mimeType string) string {
 	if mimeType == "application/pdf" {
 		return "pdf"
 	}
-	if strings.HasPrefix(mimeType, "text/") {
-		return strings.TrimPrefix(mimeType, "text/")
+	if after, ok := strings.CutPrefix(mimeType, "text/"); ok {
+		return after
 	}
 	return mimeType
 }
@@ -121,15 +121,15 @@ func fileTypeFromMIME(mimeType string) string {
 // extractFileURLFromPageEntry pulls the download URL and file type from one
 // entry in the imageinfo response. Returns an error if the entry is malformed,
 // represents a missing file, or has no URL.
-func extractFileURLFromPageEntry(page map[string]interface{}, filename string) (fileURL, fileType string, err error) {
+func extractFileURLFromPageEntry(page map[string]any, filename string) (fileURL, fileType string, err error) {
 	if _, missing := page["missing"]; missing {
 		return "", "", coded(NotFoundCodeFile, "file '%s' does not exist", filename)
 	}
-	imageinfo, ok := page["imageinfo"].([]interface{})
+	imageinfo, ok := page["imageinfo"].([]any)
 	if !ok || len(imageinfo) == 0 {
 		return "", "", coded(NotFoundCodeFile, "no file info available for '%s'", filename)
 	}
-	info, ok := imageinfo[0].(map[string]interface{})
+	info, ok := imageinfo[0].(map[string]any)
 	if !ok {
 		return "", "", coded(APICodeBadResponse, "unexpected API response: invalid imageinfo format for '%s'", filename)
 	}
@@ -151,17 +151,17 @@ func (c *Client) getFileURL(ctx context.Context, filename string) (string, strin
 	if err != nil {
 		return "", "", err
 	}
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return "", "", coded(APICodeBadResponse, "unexpected response format")
 	}
-	pages, ok := query["pages"].(map[string]interface{})
+	pages, ok := query["pages"].(map[string]any)
 	if !ok {
 		return "", "", coded(APICodeBadResponse, "no pages in response")
 	}
 
 	for _, pageData := range pages {
-		page, ok := pageData.(map[string]interface{})
+		page, ok := pageData.(map[string]any)
 		if !ok {
 			continue
 		}

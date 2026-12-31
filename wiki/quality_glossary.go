@@ -58,7 +58,7 @@ func parseWikiTableGlossary(content string) []GlossaryTerm {
 // glossary terms.
 func parseGlossaryTableRows(tableBody string) []GlossaryTerm {
 	var terms []GlossaryTerm
-	for _, row := range strings.Split(tableBody, "|-") {
+	for row := range strings.SplitSeq(tableBody, "|-") {
 		row = strings.TrimSpace(row)
 		if row == "" || strings.HasPrefix(row, "!") {
 			continue
@@ -73,7 +73,7 @@ func parseGlossaryTableRows(tableBody string) []GlossaryTerm {
 // parseTableRow extracts cells from a wiki table row
 func parseTableRow(row string) []string {
 	var cells []string
-	for _, line := range strings.Split(row, "\n") {
+	for line := range strings.SplitSeq(row, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "!") {
 			continue
@@ -87,7 +87,7 @@ func parseTableRow(row string) []string {
 func parseRowLineCells(line string) []string {
 	var cells []string
 	// Remove leading | if present, then split by || for multiple cells.
-	for _, part := range strings.Split(strings.TrimPrefix(line, "|"), "||") {
+	for part := range strings.SplitSeq(strings.TrimPrefix(line, "|"), "||") {
 		if cell := strings.TrimSpace(part); cell != "" {
 			cells = append(cells, cell)
 		}

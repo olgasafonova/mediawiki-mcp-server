@@ -146,7 +146,7 @@ func printSingleReplaceResult(result wiki.FindReplaceResult, find, title string,
 // empty-free list of page titles.
 func splitPagesFlag(pagesStr string) []string {
 	var pages []string
-	for _, p := range strings.Split(pagesStr, ",") {
+	for p := range strings.SplitSeq(pagesStr, ",") {
 		p = strings.TrimSpace(p)
 		if p != "" {
 			pages = append(pages, p)

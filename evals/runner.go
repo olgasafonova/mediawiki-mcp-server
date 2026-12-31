@@ -44,7 +44,7 @@ func LoadArgumentSuite(path string) (*ArgumentSuite, error) {
 // ToolSelector is an interface that an LLM or mock can implement for testing
 type ToolSelector interface {
 	// SelectTool returns the tool name and arguments for a given natural language input
-	SelectTool(input string) (toolName string, args map[string]interface{}, err error)
+	SelectTool(input string) (toolName string, args map[string]any, err error)
 }
 
 // newMetrics returns an EvalMetrics with its maps initialized.
@@ -158,7 +158,7 @@ func checkForbiddenTools(forbidden []string, actualTool string) []string {
 
 // checkExpectedArgs returns an error string for each expected argument that is
 // missing or has the wrong value.
-func checkExpectedArgs(expected map[string]interface{}, actual map[string]interface{}) []string {
+func checkExpectedArgs(expected map[string]any, actual map[string]any) []string {
 	var errs []string
 	for key, expectedValue := range expected {
 		actualValue, exists := actual[key]
@@ -270,7 +270,7 @@ func evaluateArgumentTest(test *ArgumentTest, selector ToolSelector) (result Arg
 }
 
 // checkRequiredArgs marks missing required arguments on the result.
-func checkRequiredArgs(required []string, actual map[string]interface{}, result *ArgumentResult) {
+func checkRequiredArgs(required []string, actual map[string]any, result *ArgumentResult) {
 	for _, reqArg := range required {
 		if _, exists := actual[reqArg]; !exists {
 			result.Passed = false
@@ -280,7 +280,7 @@ func checkRequiredArgs(required []string, actual map[string]interface{}, result 
 }
 
 // checkExpectedArgValues marks missing or wrong-valued expected arguments.
-func checkExpectedArgValues(expected map[string]interface{}, actual map[string]interface{}, result *ArgumentResult) {
+func checkExpectedArgValues(expected map[string]any, actual map[string]any, result *ArgumentResult) {
 	for key, expectedValue := range expected {
 		actualValue, exists := actual[key]
 		switch {
@@ -295,7 +295,7 @@ func checkExpectedArgValues(expected map[string]interface{}, actual map[string]i
 }
 
 // checkForbiddenArgs marks any forbidden argument that was supplied.
-func checkForbiddenArgs(forbidden []string, actual map[string]interface{}, result *ArgumentResult) {
+func checkForbiddenArgs(forbidden []string, actual map[string]any, result *ArgumentResult) {
 	for _, name := range forbidden {
 		if _, exists := actual[name]; exists {
 			result.Passed = false
@@ -335,7 +335,7 @@ func formatArgErrors(result *ArgumentResult) string {
 }
 
 // compareValues compares expected and actual values, handling type differences
-func compareValues(expected, actual interface{}) bool {
+func compareValues(expected, actual any) bool {
 	if expected == nil || actual == nil {
 		return expected == nil && actual == nil
 	}

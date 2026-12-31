@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -94,7 +95,7 @@ func uploadHostname(rawURL string) (string, error) {
 // uploadHostAllowed reports whether the hostname matches any entry in the
 // comma-separated allowlist.
 func uploadHostAllowed(hostname, allowlist string) bool {
-	for _, entry := range strings.Split(allowlist, ",") {
+	for entry := range strings.SplitSeq(allowlist, ",") {
 		if matchesAllowlistEntry(hostname, strings.TrimSpace(strings.ToLower(entry))) {
 			return true
 		}
@@ -351,10 +352,8 @@ func isPrivateHostWithin(ctx context.Context, hostname string) (bool, error) {
 	}
 
 	// Check all resolved IPs - if ANY is private, block it
-	for _, ip := range ips {
-		if isPrivateIP(ip) {
-			return true, nil
-		}
+	if slices.ContainsFunc(ips, isPrivateIP) {
+		return true, nil
 	}
 	return false, nil
 }

@@ -2,12 +2,12 @@ package evals
 
 // ToolSelectionTest represents a single tool selection evaluation case
 type ToolSelectionTest struct {
-	ID           string                 `json:"id"`
-	Category     string                 `json:"category"`
-	Input        string                 `json:"input"`
-	ExpectedTool string                 `json:"expected_tool"`
-	ExpectedArgs map[string]interface{} `json:"expected_args"`
-	NotTools     []string               `json:"not_tools"`
+	ID           string         `json:"id"`
+	Category     string         `json:"category"`
+	Input        string         `json:"input"`
+	ExpectedTool string         `json:"expected_tool"`
+	ExpectedArgs map[string]any `json:"expected_args"`
+	NotTools     []string       `json:"not_tools"`
 }
 
 // ToolSelectionSuite contains all tool selection tests
@@ -43,13 +43,13 @@ type ConfusionPairSuite struct {
 
 // ArgumentTest represents a single argument correctness test
 type ArgumentTest struct {
-	ID            string                 `json:"id"`
-	Tool          string                 `json:"tool"`
-	Input         string                 `json:"input"`
-	RequiredArgs  []string               `json:"required_args"`
-	ExpectedArgs  map[string]interface{} `json:"expected_args"`
-	ForbiddenArgs []string               `json:"forbidden_args"`
-	ArgNotes      string                 `json:"arg_notes,omitempty"`
+	ID            string         `json:"id"`
+	Tool          string         `json:"tool"`
+	Input         string         `json:"input"`
+	RequiredArgs  []string       `json:"required_args"`
+	ExpectedArgs  map[string]any `json:"expected_args"`
+	ForbiddenArgs []string       `json:"forbidden_args"`
+	ArgNotes      string         `json:"arg_notes,omitempty"`
 }
 
 // ValidationRules defines common validation rules for arguments

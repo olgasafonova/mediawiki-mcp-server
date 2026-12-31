@@ -33,7 +33,7 @@ func runConfig(cmd *cobra.Command, args []string) error {
 	}
 
 	if isJSON(cmd) {
-		return printJSON(map[string]interface{}{
+		return printJSON(map[string]any{
 			"url":      url,
 			"username": user,
 			"auth":     user != "",

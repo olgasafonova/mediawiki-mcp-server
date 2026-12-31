@@ -41,7 +41,7 @@ func listCategoriesParams(args ListCategoriesArgs) url.Values {
 }
 
 // parseCategoryList extracts category entries from an allcategories response.
-func parseCategoryList(resp map[string]interface{}) ([]CategoryInfo, error) {
+func parseCategoryList(resp map[string]any) ([]CategoryInfo, error) {
 	query := getMap(resp["query"])
 	if query == nil {
 		return nil, coded(APICodeBadResponse, "unexpected response format: missing query")
@@ -119,7 +119,7 @@ func categoryQueryParams(list, limitKey string, limit int, optional map[string]s
 }
 
 // parseCategoryMembers extracts member page summaries from a categorymembers response.
-func parseCategoryMembers(resp map[string]interface{}) ([]PageSummary, error) {
+func parseCategoryMembers(resp map[string]any) ([]PageSummary, error) {
 	query := getMap(resp["query"])
 	if query == nil {
 		return nil, coded(APICodeBadResponse, "unexpected response format: missing query")
@@ -142,7 +142,7 @@ func parseCategoryMembers(resp map[string]interface{}) ([]PageSummary, error) {
 
 // applyCategoryContinuation copies a continuation token from the response into the
 // result fields when the API signals more data is available.
-func applyCategoryContinuation(resp map[string]interface{}, key string, hasMore *bool, continueFrom *string) {
+func applyCategoryContinuation(resp map[string]any, key string, hasMore *bool, continueFrom *string) {
 	cont := getMap(resp["continue"])
 	if cont == nil {
 		return

@@ -17,7 +17,7 @@ type RequestDeduplicator struct {
 // inflightRequest tracks a request in progress with waiters
 type inflightRequest struct {
 	done   chan struct{}
-	result interface{}
+	result any
 	err    error
 	count  int // Number of waiters for metrics
 }
@@ -32,7 +32,7 @@ func NewRequestDeduplicator() *RequestDeduplicator {
 // Do executes fn only if no identical request (by key) is in flight.
 // If a request with the same key is already running, waits for its result.
 // Returns the result, whether it was shared from another request, and any error.
-func (d *RequestDeduplicator) Do(ctx context.Context, key string, fn func() (interface{}, error)) (interface{}, bool, error) {
+func (d *RequestDeduplicator) Do(ctx context.Context, key string, fn func() (any, error)) (any, bool, error) {
 	d.mu.Lock()
 
 	// Check if request is already in flight
