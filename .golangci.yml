@@ -10,17 +10,29 @@ formatters:
 linters:
   default: none
   enable:
+    - bodyclose
+    - dupl
     - errcheck
+    - gocognit
     - gosec
     - govet
     - ineffassign
     - misspell
+    - perfsprint
+    - revive
     - staticcheck
+    - unconvert
+    - unparam
     - unused
+    - wastedassign
   settings:
+    dupl:
+      threshold: 150
     errcheck:
       check-type-assertions: false
       check-blank: false
+    gocognit:
+      min-complexity: 15
     gosec:
       excludes:
         - G104  # Covered by errcheck
@@ -29,6 +41,19 @@ linters:
         - G304  # File paths from config/env, not user input
     misspell:
       locale: US
+    perfsprint:  # Only text built with += in a loop
+      integer-format: false
+      error-format: false
+      string-format: false
+      bool-format: false
+      hex-format: false
+      concat-loop: true
+    revive:  # Only the control-flow rules
+      rules:
+        - name: early-return
+        - name: indent-error-flow
+        - name: superfluous-else
+        - name: unnecessary-stmt
     staticcheck:
       checks:
         - "all"
@@ -42,6 +67,21 @@ linters:
     rules:
       - path: _test\.go
         linters:
+          - bodyclose
+          - dupl
+          - gocognit
           - gosec
+          - perfsprint
+          - unparam
+      # One needless else is left in this file. Remove this rule when the file
+      # is split up; until then its Code Health is too low to commit a fix.
+      - path: wiki/quality_test\.go
+        linters:
+          - revive
     paths:
       - vendor
+
+issues:
+  uniq-by-line: false
+  max-issues-per-linter: 0
+  max-same-issues: 0

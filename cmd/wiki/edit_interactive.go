@@ -173,7 +173,7 @@ func (s *interactiveEditSession) collectBuffer() (newContent []byte, submit bool
 // submits it.
 func (s *interactiveEditSession) finish(newContent []byte) error {
 	// Always show the diff so the user can review what will change.
-	s.showDiff(newContent)
+	s.showDiff()
 
 	// Prompt for confirmation. In dry-run mode the prompt says so, making
 	// it clear that confirming still won't submit.
@@ -284,7 +284,7 @@ func resolveEditor() (string, error) {
 // showDiff displays a unified diff between the original and new content for
 // interactive edits. It writes the original to a temp file, runs diff, and
 // cleans up.
-func (s *interactiveEditSession) showDiff(newContent []byte) {
+func (s *interactiveEditSession) showDiff() {
 	origFile := s.tmpFile + ".orig"
 	if err := os.WriteFile(origFile, s.original, 0o600); err != nil {
 		fmt.Fprintf(os.Stderr, "Cannot create temp file for diff: %v\n", err)

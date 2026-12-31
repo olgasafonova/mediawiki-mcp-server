@@ -55,7 +55,7 @@ func TestNewClaudeSelectorExplicitModel(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if string(selector.model) != customModel {
+	if selector.model != customModel {
 		t.Errorf("model = %q, want %q", selector.model, customModel)
 	}
 }
