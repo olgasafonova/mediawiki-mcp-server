@@ -42,12 +42,7 @@ func (c *Client) GetImages(ctx context.Context, args GetImagesArgs) (GetImagesRe
 	}
 
 	// Get image info (URLs, dimensions) for each image
-	images, err := c.getImageInfo(ctx, imageTitles)
-	if err != nil {
-		// Return basic info without URLs if imageinfo fails
-		return basicImagesResult(normalizedTitle, imageTitles), nil
-	}
-
+	images := c.getImageInfo(ctx, imageTitles)
 	return GetImagesResult{
 		Title:  normalizedTitle,
 		Images: images,
@@ -80,36 +75,27 @@ func imageTitlesFromPage(p any) []string {
 	return titles
 }
 
-// basicImagesResult builds a title-only result used when the imageinfo
-// lookup fails.
-func basicImagesResult(normalizedTitle string, imageTitles []string) GetImagesResult {
-	basicImages := make([]ImageInfo, 0, len(imageTitles))
-	for _, t := range imageTitles {
-		basicImages = append(basicImages, ImageInfo{Title: t})
+// titleOnlyImages lists images by title alone, for a batch whose imageinfo
+// lookup failed.
+func titleOnlyImages(titles []string) []ImageInfo {
+	images := make([]ImageInfo, 0, len(titles))
+	for _, t := range titles {
+		images = append(images, ImageInfo{Title: t})
 	}
-	return GetImagesResult{
-		Title:  normalizedTitle,
-		Images: basicImages,
-		Count:  len(basicImages),
-	}
+	return images
 }
 
-// getImageInfo retrieves detailed info for images
-func (c *Client) getImageInfo(ctx context.Context, titles []string) ([]ImageInfo, error) {
-	if len(titles) == 0 {
-		return nil, nil
-	}
-
-	// Batch in groups of 50
+// getImageInfo retrieves detailed info for images, in batches of 50.
+func (c *Client) getImageInfo(ctx context.Context, titles []string) []ImageInfo {
 	var allImages []ImageInfo
 	for _, batch := range chunkStrings(titles, 50) {
 		allImages = append(allImages, c.imageInfoBatch(ctx, batch)...)
 	}
-	return allImages, nil
+	return allImages
 }
 
-// imageInfoBatch fetches imageinfo for one batch of titles. Failed batches
-// are skipped and yield no entries.
+// imageInfoBatch fetches imageinfo for one batch of titles. When the lookup
+// fails, the images are still listed, by title only.
 func (c *Client) imageInfoBatch(ctx context.Context, batch []string) []ImageInfo {
 	params := url.Values{}
 	params.Set("action", "query")
@@ -120,7 +106,7 @@ func (c *Client) imageInfoBatch(ctx context.Context, batch []string) []ImageInfo
 
 	pages, err := c.queryPages(ctx, params)
 	if err != nil {
-		return nil
+		return titleOnlyImages(batch)
 	}
 
 	images := make([]ImageInfo, 0, len(pages))

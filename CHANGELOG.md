@@ -11,6 +11,7 @@ All notable changes to MediaWiki MCP Server are documented here.
 ### Fixed
 - **`mediawiki_check_links` keeps to its `timeout` when a host name does not resolve.** The limit started only after the name was looked up, so a link whose name servers do not answer took 30 seconds whatever limit was set. It now counts from the start of each link's check, and such a link is reported as broken once the limit is reached.
 - A link or file download that redirects to a host name that does not resolve now says so. A download reported a private network instead.
+- **`mediawiki_get_images` lists images whose details it cannot fetch.** When the second request, for links and sizes, failed, those images were left out, so a page could look as if it had none. They are now listed by title only.
 
 ### Security
 - **The link checker judges a redirect by where it leads.** It checked the address the redirect came from instead, so a public page could redirect `mediawiki_check_links` towards a private network and only the check at connection time stopped it. That second check blocked private addresses all along, so none could be reached. The link checker and the file download now share one redirect check.
