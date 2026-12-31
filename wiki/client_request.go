@@ -130,16 +130,16 @@ func readBoundedBody(resp *http.Response) ([]byte, error) {
 }
 
 // apiRequest makes a POST request to the MediaWiki API with rate limiting and circuit breaker.
-func (c *Client) apiRequest(ctx context.Context, params url.Values) (map[string]interface{}, error) {
+func (c *Client) apiRequest(ctx context.Context, params url.Values) (map[string]any, error) {
 	return c.apiRequestWithMethod(ctx, http.MethodPost, params)
 }
 
 // apiGetRequest is apiRequest using GET. Never use it for requests carrying secrets.
-func (c *Client) apiGetRequest(ctx context.Context, params url.Values) (map[string]interface{}, error) {
+func (c *Client) apiGetRequest(ctx context.Context, params url.Values) (map[string]any, error) {
 	return c.apiRequestWithMethod(ctx, http.MethodGet, params)
 }
 
-func (c *Client) apiRequestWithMethod(ctx context.Context, method string, params url.Values) (map[string]interface{}, error) {
+func (c *Client) apiRequestWithMethod(ctx context.Context, method string, params url.Values) (map[string]any, error) {
 	action := params.Get("action")
 	start := time.Now()
 
@@ -266,7 +266,7 @@ func (c *Client) newAPIRequest(ctx context.Context, call apiCall, attempt int) (
 // doAPIAttempt performs a single request/response cycle. The bool return is
 // true when the caller may retry the attempt; false means the error (or the
 // successful result) is final.
-func (c *Client) doAPIAttempt(ctx context.Context, call apiCall, attempt int) (map[string]interface{}, bool, error) {
+func (c *Client) doAPIAttempt(ctx context.Context, call apiCall, attempt int) (map[string]any, bool, error) {
 	req, err := c.newAPIRequest(ctx, call, attempt)
 	if err != nil {
 		return nil, false, err
@@ -305,15 +305,15 @@ func (c *Client) doAPIAttempt(ctx context.Context, call apiCall, attempt int) (m
 
 // decodeAPIResult parses a 200 response body, surfaces embedded API errors,
 // and records metrics plus circuit-breaker success for the completed call.
-func (c *Client) decodeAPIResult(body []byte, action string, start time.Time) (map[string]interface{}, error) {
-	var result map[string]interface{}
+func (c *Client) decodeAPIResult(body []byte, action string, start time.Time) (map[string]any, error) {
+	var result map[string]any
 	if err := json.Unmarshal(body, &result); err != nil {
 		return nil, coded(APICodeBadResponse, "failed to parse response: %w", err)
 	}
 
 	duration := time.Since(start).Seconds()
 	// Check for API errors
-	if errObj, ok := result["error"].(map[string]interface{}); ok {
+	if errObj, ok := result["error"].(map[string]any); ok {
 		code, _ := errObj["code"].(string)
 		info, _ := errObj["info"].(string)
 		metrics.RecordAPICall(action, duration, false, code)

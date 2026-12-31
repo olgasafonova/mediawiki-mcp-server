@@ -12,12 +12,12 @@ func TestGetSections_Success(t *testing.T) {
 		_ = r.ParseForm()
 		action := r.FormValue("action")
 		if action == "parse" {
-			response := map[string]interface{}{
-				"parse": map[string]interface{}{
+			response := map[string]any{
+				"parse": map[string]any{
 					"title":  "Test Page",
 					"pageid": float64(1),
-					"sections": []interface{}{
-						map[string]interface{}{
+					"sections": []any{
+						map[string]any{
 							"toclevel":   float64(1),
 							"level":      "2",
 							"line":       "Introduction",
@@ -27,7 +27,7 @@ func TestGetSections_Success(t *testing.T) {
 							"byteoffset": float64(0),
 							"anchor":     "Introduction",
 						},
-						map[string]interface{}{
+						map[string]any{
 							"toclevel":   float64(1),
 							"level":      "2",
 							"line":       "Details",
@@ -70,11 +70,11 @@ func TestGetSections_WithSection(t *testing.T) {
 		if action == "parse" {
 			section := r.FormValue("section")
 			if section != "" {
-				response := map[string]interface{}{
-					"parse": map[string]interface{}{
+				response := map[string]any{
+					"parse": map[string]any{
 						"title":  "Test Page",
 						"pageid": float64(1),
-						"wikitext": map[string]interface{}{
+						"wikitext": map[string]any{
 							"*": "== Introduction ==\nSection content here",
 						},
 					},

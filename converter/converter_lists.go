@@ -51,14 +51,14 @@ func convertLists(text string) string {
 }
 
 func buildListPrefix(stack []listItem, currentLevel int, currentType string) string {
-	prefix := ""
+	var prefix strings.Builder
 	for i := 0; i <= currentLevel && i < len(stack); i++ {
-		prefix += stack[i].listType
+		prefix.WriteString(stack[i].listType)
 	}
 	if currentLevel >= len(stack) {
-		prefix += currentType
+		prefix.WriteString(currentType)
 	}
-	return prefix
+	return prefix.String()
 }
 
 func updateListStack(stack []listItem, currentLevel int, currentType string) []listItem {

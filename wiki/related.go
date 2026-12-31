@@ -173,7 +173,7 @@ func (c *Client) GetRelated(ctx context.Context, args GetRelatedArgs) (GetRelate
 
 // queryPages performs an API query request and returns the 'pages' object
 // from the response.
-func (c *Client) queryPages(ctx context.Context, params url.Values) (map[string]interface{}, error) {
+func (c *Client) queryPages(ctx context.Context, params url.Values) (map[string]any, error) {
 	resp, err := c.apiRequest(ctx, params)
 	if err != nil {
 		return nil, err
@@ -211,7 +211,7 @@ func (c *Client) getPageCategories(ctx context.Context, title string) ([]string,
 
 // categoriesFromPage extracts category titles (without the "Category:" prefix)
 // from a single page object in an API response.
-func categoriesFromPage(p interface{}) []string {
+func categoriesFromPage(p any) []string {
 	page := getMap(p)
 	if page == nil {
 		return nil
@@ -251,7 +251,7 @@ func (c *Client) getPageLinks(ctx context.Context, title string, limit int) ([]P
 
 // linksFromPage extracts outgoing link summaries from a single page object in
 // an API response.
-func linksFromPage(p interface{}) []PageSummary {
+func linksFromPage(p any) []PageSummary {
 	page := getMap(p)
 	if page == nil {
 		return nil

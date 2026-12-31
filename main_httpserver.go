@@ -42,7 +42,7 @@ func splitCSV(s string) []string {
 		return nil
 	}
 	var out []string
-	for _, item := range strings.Split(s, ",") {
+	for item := range strings.SplitSeq(s, ",") {
 		if item = strings.TrimSpace(item); item != "" {
 			out = append(out, item)
 		}
@@ -180,9 +180,9 @@ func handleTools(logger *slog.Logger) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "public, max-age=3600") // Cache for 1 hour
 
-		toolsByCategory := make(map[string][]map[string]interface{})
+		toolsByCategory := make(map[string][]map[string]any)
 		for _, tool := range tools.AllTools {
-			toolInfo := map[string]interface{}{
+			toolInfo := map[string]any{
 				"name":        tool.Name,
 				"title":       tool.Title,
 				"description": tool.Description,
@@ -193,7 +193,7 @@ func handleTools(logger *slog.Logger) http.HandlerFunc {
 			toolsByCategory[tool.Category] = append(toolsByCategory[tool.Category], toolInfo)
 		}
 
-		response := map[string]interface{}{
+		response := map[string]any{
 			"server":     ServerName,
 			"version":    ServerVersion,
 			"tool_count": len(tools.AllTools),
@@ -216,15 +216,15 @@ func handleStatus(client *wiki.Client, logger *slog.Logger) http.HandlerFunc {
 		cbStats := client.CircuitBreakerStatus()
 		dedupStats := client.DedupStats()
 
-		response := map[string]interface{}{
+		response := map[string]any{
 			"server":  ServerName,
 			"version": ServerVersion,
-			"circuit_breaker": map[string]interface{}{
+			"circuit_breaker": map[string]any{
 				"state":                cbStats.State,
 				"consecutive_failures": cbStats.ConsecutiveFails,
 				"last_failure":         cbStats.LastFailure,
 			},
-			"dedup": map[string]interface{}{
+			"dedup": map[string]any{
 				"inflight_requests": dedupStats,
 			},
 		}
@@ -341,7 +341,7 @@ Output: "= Hello =\n'''bold''' and ''italic''\n* item 1\n* item 2"`,
 		Annotations: &mcp.ToolAnnotations{
 			Title:         "Convert Markdown to MediaWiki",
 			ReadOnlyHint:  true,
-			OpenWorldHint: ptr(false),
+			OpenWorldHint: new(false),
 		},
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args ConvertMarkdownArgs) (*mcp.CallToolResult, ConvertMarkdownResult, error) {
 		defer recoverPanic(logger, "convert_markdown")

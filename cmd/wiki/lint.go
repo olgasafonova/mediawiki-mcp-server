@@ -110,7 +110,7 @@ func runBrokenLinksCheck(ctx context.Context, client *wiki.Client, opts lintOpts
 }
 
 func printLintJSON(r lintResults) error {
-	combined := map[string]interface{}{}
+	combined := map[string]any{}
 	if r.term != nil {
 		combined["terminology"] = r.term
 	}
@@ -221,7 +221,7 @@ func runLint(cmd *cobra.Command, args []string) error {
 
 func parseChecks(s string) map[string]bool {
 	result := map[string]bool{}
-	for _, c := range strings.Split(s, ",") {
+	for c := range strings.SplitSeq(s, ",") {
 		result[strings.TrimSpace(c)] = true
 	}
 	return result

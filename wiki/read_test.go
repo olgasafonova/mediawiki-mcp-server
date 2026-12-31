@@ -12,11 +12,11 @@ func TestParse_Success(t *testing.T) {
 		_ = r.ParseForm()
 		action := r.FormValue("action")
 		if action == "parse" {
-			response := map[string]interface{}{
-				"parse": map[string]interface{}{
+			response := map[string]any{
+				"parse": map[string]any{
 					"title":  "Test",
 					"pageid": float64(0),
-					"text": map[string]interface{}{
+					"text": map[string]any{
 						"*": "<p><b>Hello</b> world</p>",
 					},
 				},
@@ -63,20 +63,20 @@ func TestParse_WithCategoriesAndLinks(t *testing.T) {
 		_ = r.ParseForm()
 		action := r.FormValue("action")
 		if action == "parse" {
-			response := map[string]interface{}{
-				"parse": map[string]interface{}{
+			response := map[string]any{
+				"parse": map[string]any{
 					"title":  "Test",
 					"pageid": float64(0),
-					"text": map[string]interface{}{
+					"text": map[string]any{
 						"*": "<p>Content with [[Link]] and [[Category:Test]]</p>",
 					},
-					"categories": []interface{}{
-						map[string]interface{}{"*": "Test Category"},
-						map[string]interface{}{"*": "Another Category"},
+					"categories": []any{
+						map[string]any{"*": "Test Category"},
+						map[string]any{"*": "Another Category"},
 					},
-					"links": []interface{}{
-						map[string]interface{}{"*": "Link One", "ns": float64(0)},
-						map[string]interface{}{"*": "Link Two", "ns": float64(0)},
+					"links": []any{
+						map[string]any{"*": "Link One", "ns": float64(0)},
+						map[string]any{"*": "Link Two", "ns": float64(0)},
 					},
 				},
 			}
@@ -110,11 +110,11 @@ func TestGetPageHTML_Success(t *testing.T) {
 		_ = r.ParseForm()
 		action := r.FormValue("action")
 		if action == "parse" {
-			response := map[string]interface{}{
-				"parse": map[string]interface{}{
+			response := map[string]any{
+				"parse": map[string]any{
 					"title":  "Test Page",
 					"pageid": float64(1),
-					"text": map[string]interface{}{
+					"text": map[string]any{
 						"*": "<p>This is the page content in HTML.</p>",
 					},
 				},
@@ -145,11 +145,11 @@ func TestGetPage_HTMLFormat(t *testing.T) {
 		action := r.FormValue("action")
 
 		if action == "parse" {
-			response := map[string]interface{}{
-				"parse": map[string]interface{}{
+			response := map[string]any{
+				"parse": map[string]any{
 					"title":  "Test Page",
 					"pageid": float64(1),
-					"text": map[string]interface{}{
+					"text": map[string]any{
 						"*": "<p>This is <b>HTML</b> content.</p>",
 					},
 				},
@@ -159,10 +159,10 @@ func TestGetPage_HTMLFormat(t *testing.T) {
 			return
 		}
 
-		response := map[string]interface{}{
-			"query": map[string]interface{}{
-				"pages": map[string]interface{}{
-					"1": map[string]interface{}{
+		response := map[string]any{
+			"query": map[string]any{
+				"pages": map[string]any{
+					"1": map[string]any{
 						"pageid": float64(1),
 						"title":  "Test Page",
 					},

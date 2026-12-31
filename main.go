@@ -462,7 +462,3 @@ func main() {
 
 	runStdioServer(server, client, config, logger)
 }
-
-func ptr[T any](v T) *T {
-	return &v
-}

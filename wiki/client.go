@@ -12,7 +12,7 @@ import (
 
 // CacheEntry holds cached data with expiration and LRU tracking
 type CacheEntry struct {
-	Data       interface{}
+	Data       any
 	ExpiresAt  time.Time
 	AccessedAt time.Time // For LRU eviction
 	Key        string    // Store key for eviction
@@ -193,8 +193,8 @@ func (c *Client) Ping(ctx context.Context) HealthStatus {
 	status.Connected = true
 
 	// Extract basic site info
-	if query, ok := resp["query"].(map[string]interface{}); ok {
-		if general, ok := query["general"].(map[string]interface{}); ok {
+	if query, ok := resp["query"].(map[string]any); ok {
+		if general, ok := query["general"].(map[string]any); ok {
 			status.SiteName = getString(general["sitename"])
 			status.Generator = getString(general["generator"])
 		}

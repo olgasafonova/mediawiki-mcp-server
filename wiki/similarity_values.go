@@ -10,7 +10,7 @@ func extractContextsForTerm(content, term string, maxContexts int) []string {
 	termLower := strings.ToLower(term)
 	contexts := make([]string, 0)
 
-	for _, line := range strings.Split(content, "\n") {
+	for line := range strings.SplitSeq(content, "\n") {
 		if !strings.Contains(strings.ToLower(line), termLower) {
 			continue
 		}
@@ -68,7 +68,7 @@ type ExtractedValue struct {
 // extractValues finds typed values in content using patterns
 func extractValues(content string) []ExtractedValue {
 	values := make([]ExtractedValue, 0)
-	for _, line := range strings.Split(content, "\n") {
+	for line := range strings.SplitSeq(content, "\n") {
 		values = append(values, extractValuesFromLine(line)...)
 	}
 	return values

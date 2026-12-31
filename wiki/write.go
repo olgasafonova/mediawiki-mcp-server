@@ -98,7 +98,7 @@ func buildEditAPIParams(args EditPageArgs, token string) url.Values {
 // It uses ctx to fetch (and cache) site info for building a pretty page URL;
 // any failure to obtain site info is non-fatal — the index.php?title= form
 // is used as a fallback.
-func (c *Client) editResultFromAPI(ctx context.Context, edit map[string]interface{}) EditResult {
+func (c *Client) editResultFromAPI(ctx context.Context, edit map[string]any) EditResult {
 	r := EditResult{
 		Success:    true,
 		Title:      getString(edit["title"]),
@@ -125,10 +125,10 @@ func (c *Client) performEdit(ctx context.Context, args EditPageArgs) (EditResult
 		return EditResult{}, err
 	}
 
-	if errInfo, ok := resp["error"].(map[string]interface{}); ok {
+	if errInfo, ok := resp["error"].(map[string]any); ok {
 		return EditResult{}, fmt.Errorf("%s: %s", getString(errInfo["code"]), getString(errInfo["info"]))
 	}
-	edit, ok := resp["edit"].(map[string]interface{})
+	edit, ok := resp["edit"].(map[string]any)
 	if !ok {
 		return EditResult{}, coded(APICodeBadResponse, "unexpected API response: missing 'edit' object")
 	}
@@ -164,7 +164,7 @@ func (c *Client) performEdit(ctx context.Context, args EditPageArgs) (EditResult
 
 // failedEditResult builds the EditResult (and audit entry) for a non-Success
 // edit API response, including any CAPTCHA challenge details.
-func (c *Client) failedEditResult(args EditPageArgs, edit map[string]interface{}, status string) EditResult {
+func (c *Client) failedEditResult(args EditPageArgs, edit map[string]any, status string) EditResult {
 	msg := fmt.Sprintf("Edit failed: %s", status)
 	if info := getString(edit["info"]); info != "" {
 		msg += fmt.Sprintf(" - %s", info)

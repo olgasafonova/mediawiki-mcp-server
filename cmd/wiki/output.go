@@ -11,7 +11,7 @@ import (
 )
 
 // printJSON marshals v to JSON and prints to stdout.
-func printJSON(v interface{}) error {
+func printJSON(v any) error {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	return enc.Encode(v)

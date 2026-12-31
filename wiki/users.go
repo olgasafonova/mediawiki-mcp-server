@@ -38,12 +38,12 @@ func (c *Client) ListUsers(ctx context.Context, args ListUsersArgs) (ListUsersRe
 		return ListUsersResult{}, err
 	}
 
-	query, ok := resp["query"].(map[string]interface{})
+	query, ok := resp["query"].(map[string]any)
 	if !ok {
 		return ListUsersResult{}, coded(APICodeBadResponse, "unexpected response format: missing query")
 	}
 
-	allusers, ok := query["allusers"].([]interface{})
+	allusers, ok := query["allusers"].([]any)
 	if !ok {
 		return ListUsersResult{}, coded(APICodeBadResponse, "unexpected response format: missing allusers")
 	}
@@ -61,7 +61,7 @@ func (c *Client) ListUsers(ctx context.Context, args ListUsersArgs) (ListUsersRe
 
 // parseAllUsers converts the raw allusers list into UserInfo values,
 // skipping malformed entries.
-func parseAllUsers(allusers []interface{}) []UserInfo {
+func parseAllUsers(allusers []any) []UserInfo {
 	users := make([]UserInfo, 0, len(allusers))
 	for _, u := range allusers {
 		if userInfo, ok := parseUserInfo(u); ok {
@@ -72,7 +72,7 @@ func parseAllUsers(allusers []interface{}) []UserInfo {
 }
 
 // parseUserInfo builds a UserInfo from one allusers entry.
-func parseUserInfo(u interface{}) (UserInfo, bool) {
+func parseUserInfo(u any) (UserInfo, bool) {
 	user := getMap(u)
 	if user == nil {
 		return UserInfo{}, false
@@ -95,7 +95,7 @@ func parseUserInfo(u interface{}) (UserInfo, bool) {
 }
 
 // applyUsersContinuation sets pagination fields from the API continue block.
-func applyUsersContinuation(resp map[string]interface{}, result *ListUsersResult) {
+func applyUsersContinuation(resp map[string]any, result *ListUsersResult) {
 	cont := getMap(resp["continue"])
 	if cont == nil {
 		return

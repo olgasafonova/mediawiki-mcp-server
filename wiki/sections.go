@@ -51,7 +51,7 @@ func (c *Client) listSections(ctx context.Context, normalizedTitle string) (GetS
 		return GetSectionsResult{}, err
 	}
 
-	sectionsRaw, _ := parse["sections"].([]interface{})
+	sectionsRaw, _ := parse["sections"].([]any)
 	sections := parseSectionList(sectionsRaw)
 
 	result := GetSectionsResult{
@@ -67,17 +67,17 @@ func (c *Client) listSections(ctx context.Context, normalizedTitle string) (GetS
 
 // requestParseObject performs a parse-action API request and returns the
 // 'parse' object from the response.
-func (c *Client) requestParseObject(ctx context.Context, params url.Values) (map[string]interface{}, error) {
+func (c *Client) requestParseObject(ctx context.Context, params url.Values) (map[string]any, error) {
 	resp, err := c.apiRequest(ctx, params)
 	if err != nil {
 		return nil, err
 	}
 
-	if errInfo, ok := resp["error"].(map[string]interface{}); ok {
+	if errInfo, ok := resp["error"].(map[string]any); ok {
 		return nil, fmt.Errorf("%s", errInfo["info"])
 	}
 
-	parse, ok := resp["parse"].(map[string]interface{})
+	parse, ok := resp["parse"].(map[string]any)
 	if !ok {
 		return nil, coded(APICodeBadResponse, "unexpected API response: missing 'parse' object")
 	}
@@ -85,10 +85,10 @@ func (c *Client) requestParseObject(ctx context.Context, params url.Values) (map
 }
 
 // parseSectionList converts the raw API section entries into SectionInfo values.
-func parseSectionList(sectionsRaw []interface{}) []SectionInfo {
+func parseSectionList(sectionsRaw []any) []SectionInfo {
 	sections := make([]SectionInfo, 0, len(sectionsRaw))
 	for _, s := range sectionsRaw {
-		sec, ok := s.(map[string]interface{})
+		sec, ok := s.(map[string]any)
 		if !ok {
 			continue
 		}
@@ -98,7 +98,7 @@ func parseSectionList(sectionsRaw []interface{}) []SectionInfo {
 }
 
 // parseSectionInfo converts one raw API section entry into a SectionInfo.
-func parseSectionInfo(sec map[string]interface{}) SectionInfo {
+func parseSectionInfo(sec map[string]any) SectionInfo {
 	index, _ := strconv.Atoi(getString(sec["index"]))
 	level, _ := strconv.Atoi(getString(sec["level"]))
 	lineNum := 0
@@ -161,12 +161,12 @@ func (c *Client) getSectionContent(ctx context.Context, title string, section in
 
 // extractSectionBody pulls the rendered or raw section body from the parse
 // object, depending on the requested format.
-func extractSectionBody(parse map[string]interface{}, req sectionRequest) string {
+func extractSectionBody(parse map[string]any, req sectionRequest) string {
 	key := "wikitext"
 	if req.format == "html" {
 		key = "text"
 	}
-	if body, ok := parse[key].(map[string]interface{}); ok {
+	if body, ok := parse[key].(map[string]any); ok {
 		return getString(body["*"])
 	}
 	return ""

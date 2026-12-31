@@ -38,7 +38,7 @@ func TestRateLimiterAllow(t *testing.T) {
 	ip := "192.168.1.1"
 
 	// First 3 requests should be allowed
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if !rl.Allow(ip) {
 			t.Errorf("Request %d should be allowed", i+1)
 		}
@@ -58,7 +58,7 @@ func TestRateLimiterMultipleIPs(t *testing.T) {
 	ip2 := "192.168.1.2"
 
 	// Each IP should have its own bucket
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		if !rl.Allow(ip1) {
 			t.Errorf("Request %d for ip1 should be allowed", i+1)
 		}
@@ -170,7 +170,7 @@ func TestSecurityMiddlewareWithRateLimit(t *testing.T) {
 	req.RemoteAddr = "192.168.1.1:12345"
 
 	// First two requests should succeed
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		handler.called = false
 		w := httptest.NewRecorder()
 		sm.ServeHTTP(w, req)
@@ -399,7 +399,7 @@ func TestToolsListAdvertisesCacheTTL(t *testing.T) {
 func extractTTLMs(t *testing.T, raw string) int {
 	t.Helper()
 
-	for _, line := range strings.Split(raw, "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		line = strings.TrimPrefix(strings.TrimSpace(line), "data: ")
 		if !strings.HasPrefix(line, "{") {
 			continue

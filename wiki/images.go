@@ -57,7 +57,7 @@ func (c *Client) GetImages(ctx context.Context, args GetImagesArgs) (GetImagesRe
 
 // imageTitlesFromPages collects image titles from all page objects in a
 // query response.
-func imageTitlesFromPages(pages map[string]interface{}) []string {
+func imageTitlesFromPages(pages map[string]any) []string {
 	var titles []string
 	for _, p := range pages {
 		titles = append(titles, imageTitlesFromPage(p)...)
@@ -66,7 +66,7 @@ func imageTitlesFromPages(pages map[string]interface{}) []string {
 }
 
 // imageTitlesFromPage extracts image titles from a single page object.
-func imageTitlesFromPage(p interface{}) []string {
+func imageTitlesFromPage(p any) []string {
 	page := getMap(p)
 	if page == nil {
 		return nil
@@ -134,7 +134,7 @@ func (c *Client) imageInfoBatch(ctx context.Context, batch []string) []ImageInfo
 
 // imageInfoFromPage builds an ImageInfo from a single page object, filling
 // URL and dimension fields when imageinfo data is present.
-func imageInfoFromPage(page map[string]interface{}) ImageInfo {
+func imageInfoFromPage(page map[string]any) ImageInfo {
 	imgInfo := ImageInfo{Title: getString(page["title"])}
 	imageinfo := getSlice(page["imageinfo"])
 	if len(imageinfo) == 0 {

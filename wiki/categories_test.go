@@ -21,9 +21,9 @@ func createCategoryMockServer(t *testing.T, handler http.HandlerFunc) *httptest.
 
 		// Handle userinfo query (session check)
 		if action == "query" && meta == "userinfo" {
-			response := map[string]interface{}{
-				"query": map[string]interface{}{
-					"userinfo": map[string]interface{}{
+			response := map[string]any{
+				"query": map[string]any{
+					"userinfo": map[string]any{
 						"id":   float64(1),
 						"name": "TestUser",
 					},
@@ -37,12 +37,12 @@ func createCategoryMockServer(t *testing.T, handler http.HandlerFunc) *httptest.
 		// Handle login token request
 		if action == "query" && (meta == "tokens") {
 			tokenType := r.FormValue("type")
-			response := map[string]interface{}{
-				"query": map[string]interface{}{
-					"tokens": map[string]interface{}{},
+			response := map[string]any{
+				"query": map[string]any{
+					"tokens": map[string]any{},
 				},
 			}
-			tokens := response["query"].(map[string]interface{})["tokens"].(map[string]interface{})
+			tokens := response["query"].(map[string]any)["tokens"].(map[string]any)
 			switch tokenType {
 			case "login":
 				tokens["logintoken"] = "test-login-token"
@@ -56,8 +56,8 @@ func createCategoryMockServer(t *testing.T, handler http.HandlerFunc) *httptest.
 
 		// Handle login action
 		if action == "login" {
-			response := map[string]interface{}{
-				"login": map[string]interface{}{
+			response := map[string]any{
+				"login": map[string]any{
 					"result": "Success",
 				},
 			}
@@ -95,10 +95,10 @@ func TestListCategories_WithPrefix(t *testing.T) {
 			t.Errorf("Expected prefix 'Test', got %q", prefix)
 		}
 
-		response := map[string]interface{}{
-			"query": map[string]interface{}{
-				"allcategories": []interface{}{
-					map[string]interface{}{
+		response := map[string]any{
+			"query": map[string]any{
+				"allcategories": []any{
+					map[string]any{
 						"*":    "Test Category",
 						"size": float64(5),
 					},
@@ -127,16 +127,16 @@ func TestListCategories_WithPrefix(t *testing.T) {
 
 func TestListCategories_Continuation(t *testing.T) {
 	server := createCategoryMockServer(t, func(w http.ResponseWriter, r *http.Request) {
-		response := map[string]interface{}{
-			"query": map[string]interface{}{
-				"allcategories": []interface{}{
-					map[string]interface{}{
+		response := map[string]any{
+			"query": map[string]any{
+				"allcategories": []any{
+					map[string]any{
 						"*":    "Category",
 						"size": float64(1),
 					},
 				},
 			},
-			"continue": map[string]interface{}{
+			"continue": map[string]any{
 				"accontinue": "next-page-token",
 			},
 		}
@@ -171,10 +171,10 @@ func TestGetCategoryMembers_WithType(t *testing.T) {
 			t.Errorf("Expected cmtype 'page', got %q", cmtype)
 		}
 
-		response := map[string]interface{}{
-			"query": map[string]interface{}{
-				"categorymembers": []interface{}{
-					map[string]interface{}{
+		response := map[string]any{
+			"query": map[string]any{
+				"categorymembers": []any{
+					map[string]any{
 						"pageid": float64(1),
 						"title":  "Some Page",
 					},
@@ -204,16 +204,16 @@ func TestGetCategoryMembers_WithType(t *testing.T) {
 
 func TestGetCategoryMembers_Continuation(t *testing.T) {
 	server := createCategoryMockServer(t, func(w http.ResponseWriter, r *http.Request) {
-		response := map[string]interface{}{
-			"query": map[string]interface{}{
-				"categorymembers": []interface{}{
-					map[string]interface{}{
+		response := map[string]any{
+			"query": map[string]any{
+				"categorymembers": []any{
+					map[string]any{
 						"pageid": float64(1),
 						"title":  "Page",
 					},
 				},
 			},
-			"continue": map[string]interface{}{
+			"continue": map[string]any{
 				"cmcontinue": "continue-token",
 			},
 		}

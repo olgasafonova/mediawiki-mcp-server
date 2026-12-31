@@ -39,7 +39,7 @@ func buildAuditArgs(cmd *cobra.Command) wiki.WikiHealthAuditArgs {
 		Limit:    limit,
 	}
 	if checksFlag != "" {
-		for _, c := range strings.Split(checksFlag, ",") {
+		for c := range strings.SplitSeq(checksFlag, ",") {
 			out.Checks = append(out.Checks, strings.TrimSpace(c))
 		}
 	}

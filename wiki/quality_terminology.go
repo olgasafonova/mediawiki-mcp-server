@@ -153,14 +153,8 @@ func (c *Client) checkPageTerminology(ctx context.Context, title string, check t
 // extractContext extracts surrounding text for context
 func extractContext(line string, start, end, contextLen int) string {
 	// Calculate bounds
-	ctxStart := start - contextLen
-	if ctxStart < 0 {
-		ctxStart = 0
-	}
-	ctxEnd := end + contextLen
-	if ctxEnd > len(line) {
-		ctxEnd = len(line)
-	}
+	ctxStart := max(start-contextLen, 0)
+	ctxEnd := min(end+contextLen, len(line))
 
 	context := line[ctxStart:ctxEnd]
 

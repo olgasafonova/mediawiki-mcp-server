@@ -14,7 +14,7 @@ import (
 func TestRequestDeduplicator_SingleRequest(t *testing.T) {
 	d := NewRequestDeduplicator()
 
-	result, shared, err := d.Do(context.Background(), "key1", func() (interface{}, error) {
+	result, shared, err := d.Do(context.Background(), "key1", func() (any, error) {
 		return "value1", nil
 	})
 
@@ -33,7 +33,7 @@ func TestRequestDeduplicator_ReturnsError(t *testing.T) {
 	d := NewRequestDeduplicator()
 	want := errors.New("boom")
 
-	result, _, err := d.Do(context.Background(), "key1", func() (interface{}, error) {
+	result, _, err := d.Do(context.Background(), "key1", func() (any, error) {
 		return nil, want
 	})
 
@@ -51,15 +51,15 @@ func TestRequestDeduplicator_CoalescesConcurrentRequests(t *testing.T) {
 	gate := make(chan struct{})
 
 	var wg sync.WaitGroup
-	results := make([]interface{}, 5)
+	results := make([]any, 5)
 	shared := make([]bool, 5)
 	errs := make([]error, 5)
 
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		wg.Add(1)
 		go func(idx int) {
 			defer wg.Done()
-			results[idx], shared[idx], errs[idx] = d.Do(context.Background(), "same-key", func() (interface{}, error) {
+			results[idx], shared[idx], errs[idx] = d.Do(context.Background(), "same-key", func() (any, error) {
 				callCount.Add(1)
 				<-gate // block until released
 				return "shared-result", nil
@@ -77,7 +77,7 @@ func TestRequestDeduplicator_CoalescesConcurrentRequests(t *testing.T) {
 	}
 
 	sharedCount := 0
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		if errs[i] != nil {
 			t.Errorf("goroutine %d: unexpected error: %v", i, errs[i])
 		}
@@ -98,12 +98,12 @@ func TestRequestDeduplicator_DifferentKeysRunIndependently(t *testing.T) {
 	var callCount atomic.Int32
 
 	var wg sync.WaitGroup
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		wg.Add(1)
 		go func(idx int) {
 			defer wg.Done()
 			key := string(rune('a' + idx))
-			_, _, _ = d.Do(context.Background(), key, func() (interface{}, error) {
+			_, _, _ = d.Do(context.Background(), key, func() (any, error) {
 				callCount.Add(1)
 				return idx, nil
 			})
@@ -122,7 +122,7 @@ func TestRequestDeduplicator_ContextCancellation(t *testing.T) {
 
 	// Start a slow request
 	go func() {
-		_, _, _ = d.Do(context.Background(), "slow", func() (interface{}, error) {
+		_, _, _ = d.Do(context.Background(), "slow", func() (any, error) {
 			<-gate
 			return "done", nil
 		})
@@ -133,7 +133,7 @@ func TestRequestDeduplicator_ContextCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, _, err := d.Do(ctx, "slow", func() (interface{}, error) {
+	_, _, err := d.Do(ctx, "slow", func() (any, error) {
 		t.Fatal("fn should not be called for canceled waiter")
 		return nil, nil
 	})
@@ -148,7 +148,7 @@ func TestRequestDeduplicator_ContextCancellation(t *testing.T) {
 func TestRequestDeduplicator_CleansUpAfterCompletion(t *testing.T) {
 	d := NewRequestDeduplicator()
 
-	_, _, _ = d.Do(context.Background(), "key1", func() (interface{}, error) {
+	_, _, _ = d.Do(context.Background(), "key1", func() (any, error) {
 		return "v", nil
 	})
 
@@ -162,13 +162,13 @@ func TestRequestDeduplicator_StatsCountsInflight(t *testing.T) {
 	gate := make(chan struct{})
 
 	go func() {
-		_, _, _ = d.Do(context.Background(), "a", func() (interface{}, error) {
+		_, _, _ = d.Do(context.Background(), "a", func() (any, error) {
 			<-gate
 			return nil, nil
 		})
 	}()
 	go func() {
-		_, _, _ = d.Do(context.Background(), "b", func() (interface{}, error) {
+		_, _, _ = d.Do(context.Background(), "b", func() (any, error) {
 			<-gate
 			return nil, nil
 		})
@@ -201,7 +201,7 @@ func TestCircuitBreaker_StartsInClosedState(t *testing.T) {
 func TestCircuitBreaker_OpensAfterThreshold(t *testing.T) {
 	cb := NewCircuitBreakerWithConfig(3, time.Minute, 1)
 
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		cb.RecordFailure()
 	}
 
@@ -216,7 +216,7 @@ func TestCircuitBreaker_OpensAfterThreshold(t *testing.T) {
 func TestCircuitBreaker_StaysClosedBelowThreshold(t *testing.T) {
 	cb := NewCircuitBreakerWithConfig(5, time.Minute, 1)
 
-	for i := 0; i < 4; i++ {
+	for range 4 {
 		cb.RecordFailure()
 	}
 
@@ -329,7 +329,7 @@ func TestCircuitBreaker_DefaultThresholds(t *testing.T) {
 	cb := NewCircuitBreaker()
 
 	// Default threshold is 5
-	for i := 0; i < 4; i++ {
+	for range 4 {
 		cb.RecordFailure()
 	}
 	if s := cb.State(); s != CircuitClosed {
